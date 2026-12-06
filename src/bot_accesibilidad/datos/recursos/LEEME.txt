@@ -1,0 +1,5 @@
+Imágenes de calificación de la portada del reporte (una por cada valor posible, de 0 a 5 en pasos de 0,5):
+estrellas_0.png, estrellas_0_5.png, estrellas_1.png, estrellas_1_5.png, estrellas_2.png, estrellas_2_5.png,
+estrellas_3.png, estrellas_3_5.png, estrellas_4.png, estrellas_4_5.png, estrellas_5.png
+(el guion bajo reemplaza al punto decimal: 3,5 estrellas = estrellas_3_5.png).
+Si falta alguna, el reporte muestra el texto "N de 5 estrellas".

@@ -1,0 +1,113 @@
+"""Reporte PDF de un sitio: Portada, Criterios fallidos y Cierre."""
+from pathlib import Path
+
+from reportlab.lib.units import cm
+from reportlab.platypus import Image, PageBreak, Spacer
+
+from bot_accesibilidad.reportes.componentes import (ALCANCE, AVISO_SUBJETIVO, Marcador, Plantilla, celda_multilinea,
+                                                      estrellas_imagen, explicacion, p, referencias, tabla)
+
+GRUPOS_EXCLUSION = [
+    ("no_aplicable", "No aplicables (las páginas evaluadas no tienen elementos a los que el criterio aplique)"),
+    ("sin_cobertura", "Sin evaluación automática disponible en esta versión del bot (requieren módulo propio o revisión manual)"),
+    ("no_evaluable", "No evaluables (la evaluación falló en las páginas analizadas)"),
+]
+
+
+def _lista_ids(ids, por_id):
+    return p("; ".join(f"{t} ({por_id[t]['referencia_wcag']})" for t in ids), "Pequena")
+
+
+def _bloque_criterios(S, por_id):
+    """Listas de la portada: criterios excluidos (por tipo de exclusión) y criterios sin infracciones."""
+    el = [p("Criterios excluidos del puntaje", "Heading3")]
+    hay = False
+    for clave, titulo in GRUPOS_EXCLUSION:
+        ids = [t for t, motivo in S.excluidos if motivo == clave]
+        if ids:
+            hay = True
+            el += [p(f"{titulo} — {len(ids)}", "Heading5"), _lista_ids(ids, por_id)]
+    if not hay:
+        el.append(p("Ninguno: se evaluaron todos los criterios."))
+    cumplidos = [t for t, i in S.info.items() if "f" in i and not i["paginas_infr"]]
+    el += [p("Criterios evaluados sin infracciones detectadas", "Heading3"),
+           _lista_ids(cumplidos, por_id) if cumplidos else p("Ninguno.")]
+    return el
+
+
+def _portada_no_evaluable(S, nivel):
+    el = [Marcador(f"{S.sid}_portada", "Portada", nivel),
+          p(f"Reporte de accesibilidad: {S.nombre}", "Title"), p(f"Dirección inicial: {S.url}"),
+          p(f"Sitio sin puntaje. Estado: {S.estado}. Motivo: {S.motivo or '-'}"), Spacer(1, 6),
+          p("Qué intentó el bot", "Heading3"), p(S.detalle_inicio or "Sin información adicional."),
+          p("Qué significa", "Heading3"),
+          p("El bot no pudo evaluar este sitio. Se identifica de forma transparente y no elude bloqueos, autenticaciones "
+            "ni desafíos de verificación, por lo que si el sitio rechaza o restringe su acceso queda sin evaluar. "
+            "Se recomienda evaluarlo manualmente o solicitar a la institución que permita la identificación del bot.")]
+    if S.omitidas:
+        el += [p("Direcciones no evaluadas", "Heading3")] + [p(f"• {u}: {m}") for u, m in S.omitidas[:30]]
+    return el + [Spacer(1, 8), p(ALCANCE, "Italic")]
+
+
+def _donde(h):
+    """Texto de la columna «Dónde está»: ubicación para no técnicos y, si existe, la medición que permite verificar el hallazgo."""
+    texto = h.ubicacion or "No determinada"
+    return f"{texto}\nMedición: {h.detalle}" if h.detalle else texto
+
+
+def _criterio(m, i, S):
+    el = [p(f"{m['id']} · WCAG {m['referencia_wcag']} ({m['nivel']})", "Heading4"), p(m["exigencia"]),
+          *([explicacion(m["id"])] if explicacion(m["id"]) else []),
+          p(f"Cumplimiento: {100 * i['f']:.0f} % ({i['A']} de {i['N']} páginas sin infracción). Hallazgos: {i['fallos']}. "
+            f"Vía: {m['via_verificacion']}." + (" [Sujeto a revisión]" if i["sujeto"] else ""), "Pequena"),
+          referencias(m)]
+    filas = [["Página", "Dónde está", "Elemento (HTML)"]] + [
+        [h.url, celda_multilinea(_donde(h)), (h.fragmento or "")[:200]] for h in i["hallazgos"][:10]]
+    el += [Spacer(1, 3), tabla(filas, [5.2 * cm, 6.0 * cm, 5.3 * cm])]
+    if i["fallos"] > 10:
+        el.append(p(f"... y {i['fallos'] - 10} más en la base de datos.", "Pequena"))
+    con_captura = next((h for h in i["hallazgos"] if h.captura), None)
+    ruta = Path(S.carpeta) / con_captura.captura if con_captura else None
+    if ruta and ruta.is_file():
+        im = Image(str(ruta))
+        ancho = min(12 * cm, im.imageWidth)
+        im.drawHeight, im.drawWidth = im.imageHeight * ancho / im.imageWidth, ancho
+        el += [Spacer(1, 3), p(f"Captura de ejemplo ({con_captura.url}):", "Pequena"), im]
+    return el + [Spacer(1, 6)]
+
+
+def elementos_sitio(S, matriz, version, fecha, anidado=False):
+    """Flowables del reporte de un sitio. anidado=True cuando va dentro del reporte unificado (marcadores de nivel 2)."""
+    nivel = 1 if anidado else 0
+    if S.puntaje is None:
+        return _portada_no_evaluable(S, nivel)
+    por_id = {m["id"]: m for m in matriz}
+    rev = [m for m in matriz if S.info[m["id"]]["sujeto"] and "f" in S.info[m["id"]]]
+    # --- Portada
+    el = [Marcador(f"{S.sid}_portada", "Portada", nivel), p(f"Reporte de accesibilidad: {S.nombre}", "Title"),
+          p(f"Dirección inicial: {S.url}"),
+          tabla([["Puntaje de accesibilidad", f"{S.puntaje:.1f} / 100"], ["Esfuerzo de corrección", f"{S.esfuerzo:.1f} / 100"],
+                 ["Calificación", estrellas_imagen(S.estrellas)], ["Fecha de ejecución / versión del bot", f"{fecha} / {version}"],
+                 ["Fallo más repetido", S.mas_repetido], ["Fallo más grave", S.mas_grave],
+                 ["Modo / overlay detectado", f"{S.modo} / {S.overlay or 'no'}"]], [6 * cm, 10.5 * cm], cabecera=False),
+          Spacer(1, 8), p(ALCANCE, "Italic"), p("Criterios que requieren revisión manual", "Heading3"), p(AVISO_SUBJETIVO),
+          p(", ".join(f"{m['id']} ({m['wcag']})" for m in rev) or "Ninguno")]
+    el += _bloque_criterios(S, por_id)
+    # --- Criterios fallidos
+    el += [PageBreak(), Marcador(f"{S.sid}_fallidos", "Criterios fallidos", nivel), p("Criterios fallidos", "Heading2")]
+    fallidos = [m for m in matriz if S.info[m["id"]]["paginas_infr"]]
+    if not fallidos:
+        el.append(p("No se detectaron criterios con infracciones en las páginas evaluadas."))
+    for m in fallidos:
+        el += _criterio(m, S.info[m["id"]], S)
+    # --- Cierre
+    el += [PageBreak(), Marcador(f"{S.sid}_cierre", "Cierre", nivel), p("Cierre", "Heading2"),
+           p(f"Páginas evaluadas: {S.n_ok}. No evaluadas u omitidas: {len(S.omitidas)}."),
+           p(f"Enlaces no visitados por repetir un patrón de dirección ya evaluado: {S.filtrados}.")]
+    el += [p(f"• {u}: {mot}") for u, mot in S.omitidas[:30]]
+    return el + [p("Los overlays de accesibilidad no sustituyen la corrección del código."), p(ALCANCE, "Italic")]
+
+
+def reporte_sitio(ruta, S, matriz, version, fecha):
+    """Reporte individual de un sitio (con marcadores PDF por sección)."""
+    Plantilla(ruta, f"Reporte {S.nombre}").build(elementos_sitio(S, matriz, version, fecha))

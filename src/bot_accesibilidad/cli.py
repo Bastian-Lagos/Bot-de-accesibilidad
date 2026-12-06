@@ -1,0 +1,115 @@
+"""Interfaz de línea de comandos: argumentos y preguntas al usuario."""
+import argparse
+import sys
+
+from bot_accesibilidad import config
+from bot_accesibilidad.entradas import ErrorParametro
+
+
+class Interaccion:
+    """Preguntas al usuario. Sin terminal interactivo se aplican valores por defecto seguros."""
+
+    def __init__(self, a):
+        self.a = a
+        self.interactivo = sys.stdin.isatty()
+
+    def avisar(self, texto):
+        print(texto)
+
+    def preguntar(self, texto):
+        """Pregunta sí/no (sin valor por defecto) hasta obtener una respuesta válida."""
+        print(texto)
+        while True:
+            try:
+                r = input("¿Acepta? [s/n]: ").strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                return False
+            if r in ("s", "si", "sí", "y", "yes"):
+                return True
+            if r in ("n", "no"):
+                return False
+
+    def confirmar_bd(self, mensaje):
+        """Permiso para crear o actualizar la base de datos (--crear-bd lo da por concedido)."""
+        if self.a.crear_bd:
+            return True
+        if not self.interactivo:
+            print(f"{mensaje}\nSin terminal interactivo: use --crear-bd para autorizarlo.")
+            return False
+        try:
+            return input(f"{mensaje} [S/n]: ").strip().lower() in ("", "s", "si", "sí", "y", "yes")
+        except (EOFError, KeyboardInterrupt):
+            return False
+
+    def elegir_imagenes(self):
+        if self.a.imagenes:
+            return self.a.imagenes == "si"
+        if not self.interactivo:
+            return False
+        try:
+            r = input("¿Incluir capturas de pantalla de los elementos con infracción (1 por criterio y sitio)?\n"
+                      "Aumenta el tamaño de la salida [s/N]: ")
+        except (EOFError, KeyboardInterrupt):
+            return False
+        return r.strip().lower() in ("s", "si", "sí", "y", "yes")
+
+    def elegir_reportes(self):
+        if self.a.reportes:
+            return self.a.reportes
+        if not self.interactivo:
+            return "ambos"
+        print("\n¿Qué reportes desea generar?\n  1) Un solo reporte unificado con los resultados de todos los sitios"
+              "\n  2) Un reporte individual por cada sitio\n  3) Ambos")
+        opciones = {"1": "unificado", "2": "individual", "3": "ambos"}
+        while True:
+            try:
+                r = input("Opción [3]: ").strip().lower() or "3"
+            except (EOFError, KeyboardInterrupt):
+                return "ambos"
+            r = opciones.get(r, r)
+            if r in ("unificado", "individual", "ambos"):
+                return r
+            print("Opción no válida. Escriba 1, 2 o 3.")
+
+    def confirmar_redireccion(self, destino):
+        """Exige escribir CONTINUAR para evaluar otro dominio; sin terminal interactivo se cancela."""
+        if not self.interactivo:
+            return False
+        return input(f"⚠ La dirección inicial redirige a otro dominio: {destino}\n  Escriba CONTINUAR para evaluarlo: ").strip() == "CONTINUAR"
+
+
+def construir_parser():
+    ap = argparse.ArgumentParser(prog="bot-accesibilidad", description="Bot de evaluación de accesibilidad web gubernamental")
+    ap.add_argument("--version", action="version", version=f"%(prog)s {config.VERSION}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    ev = sub.add_parser("evaluar", help="evalúa uno o más sitios (sin sitios ni --lista: los 10 sitios por defecto)")
+    ev.add_argument("urls", nargs="*", help="direcciones iniciales (http/https)")
+    ev.add_argument("--lista", help="archivo CSV (url,nombre) o TXT con los sitios")
+    ev.add_argument("--max-paginas", type=int, default=10)
+    ev.add_argument("--max-subdominios", type=int, default=4)
+    ev.add_argument("--max-por-patron", type=int, default=1,
+                    help="páginas a evaluar por cada tipo de dirección (p. ej. /articulos/{v}); por defecto 1")
+    ev.add_argument("--reportes", choices=["unificado", "individual", "ambos"],
+                    help="tipo de reporte a generar; si se omite, se pregunta al finalizar")
+    ev.add_argument("--imagenes", choices=["si", "no"],
+                    help="incluir capturas de pantalla de las infracciones (1 por criterio y sitio); si se omite, se pregunta al iniciar")
+    ev.add_argument("--metricas", choices=["si", "no"],
+                    help="guardar métricas de funcionamiento del bot; si se omite se usa la decisión guardada en .env")
+    ev.add_argument("--crear-bd", action="store_true",
+                    help="autoriza crear o actualizar la base de datos sin preguntar (necesario sin terminal interactivo)")
+    ev.add_argument("--salida", default="salida")
+    return ap
+
+
+def main(argv=None):
+    from bot_accesibilidad.ejecucion import ejecutar
+    a = construir_parser().parse_args(argv)  # argparse devuelve código 2 ante parámetros inválidos
+    try:
+        return ejecutar(a, Interaccion(a))
+    except ErrorParametro as e:
+        print(f"Error de parámetros: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

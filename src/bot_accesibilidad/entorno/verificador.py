@@ -1,18 +1,17 @@
-#!/usr/bin/env python3
 """Verifica que el sistema tenga lo necesario para ejecutar el bot e instala lo que falte.
 
-Usa solo la biblioteca estándar, de modo que pueda ejecutarse antes de tener las dependencias.
-Uso independiente:  python setup_entorno.py
+Usa solo la biblioteca estándar en este archivo, de modo que pueda ejecutarse antes de tener las dependencias.
+Uso independiente:  python -m bot_accesibilidad.entorno.verificador
 """
 import importlib.util
 import subprocess
 import sys
-from pathlib import Path
 
-AQUI = Path(__file__).parent
+from bot_accesibilidad import config
+from bot_accesibilidad.analisis import matriz
+
 # módulo -> paquete pip. Versiones mínimas (las antiguas exigen compilar dependencias en Python nuevos).
-# Cuando todo funcione, fije las versiones reales con:  pip freeze > requirements.txt
-DEPENDENCIAS = {"playwright": "playwright>=1.56", "reportlab": "reportlab>=4.2"}
+DEPENDENCIAS = {"playwright": "playwright>=1.56", "reportlab": "reportlab>=4.2", "PIL": "pillow>=10"}
 
 
 def _ejecutar(cmd):
@@ -60,16 +59,15 @@ def _navegador(log):
 
 
 def _archivos(log):
-    import evaluador  # solo usa la biblioteca estándar
     ok = True
-    for nombre in ("matriz_trazabilidad.csv", "axe.min.js", "axe_es.json"):
-        if not (AQUI / nombre).is_file():
-            log(f"Falta el archivo {nombre} en {AQUI}")
+    for ruta in (config.RUTA_MATRIZ, config.RUTA_AXE, config.RUTA_AXE_ES):
+        if not ruta.is_file():
+            log(f"Falta el archivo de datos {ruta}")
             ok = False
     if ok:
         try:
-            evaluador.verificar_axe(AQUI / "axe.min.js")
-            evaluador.verificar_axe_es(AQUI / "axe_es.json")
+            matriz.verificar_axe(config.RUTA_AXE)
+            matriz.verificar_axe_es(config.RUTA_AXE_ES)
         except ValueError as e:
             log(str(e))
             ok = False

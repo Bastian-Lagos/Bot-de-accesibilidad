@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bot-accesibilidad-gov"
+dynamic = ["version"]
+description = "Bot de evaluación automatizada de accesibilidad web para sitios gubernamentales chilenos (WCAG 2.2 / guía SENADIS)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["playwright>=1.56", "reportlab>=4.2", "pillow>=10"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+bot-accesibilidad = "bot_accesibilidad.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "bot_accesibilidad.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bot_accesibilidad = ["datos/*", "datos/recursos/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["navegador: pruebas que abren Chromium"]

@@ -1,0 +1,65 @@
+"""Escritura de resultados en la base de datos (única capa que conoce el SQL de la ejecución)."""
+import json
+from datetime import datetime
+
+from bot_accesibilidad import config
+
+
+class Repositorio:
+    def __init__(self, con, metricas=False):
+        self.con, self.metricas, self.eid = con, metricas, None
+
+    def n_ejecuciones(self):
+        return self.con.execute("SELECT COUNT(*) FROM ejecucion").fetchone()[0]
+
+    def iniciar_ejecucion(self, params, hash_matriz):
+        self.inicio = datetime.now()
+        cur = self.con.execute(
+            "INSERT INTO ejecucion(fecha_inicio,estado,version_bot,version_axe,parametros,hash_matriz) VALUES(?,?,?,?,?,?)",
+            (self.inicio.isoformat(), "en_curso", config.VERSION, config.AXE_VERSION, json.dumps(params), hash_matriz))
+        self.con.commit()
+        self.eid = cur.lastrowid
+        return self.eid
+
+    def cerrar_ejecucion(self, estado):
+        self.fin = datetime.now()
+        self.con.execute("UPDATE ejecucion SET estado=?, fecha_termino=? WHERE id=?", (estado, self.fin.isoformat(), self.eid))
+        self.con.commit()
+
+    def crear_sitio(self, nombre, base):
+        cur = self.con.execute("INSERT INTO sitio_ejecucion(ejecucion_id,nombre,dominio_base,estado,modo) VALUES(?,?,?,?,?)",
+                               (self.eid, nombre, base, "en_proceso", "normal"))
+        self.con.commit()
+        return cur.lastrowid
+
+    def actualizar_sitio(self, S):
+        self.con.execute(
+            "UPDATE sitio_ejecucion SET estado=?,modo=?,motivo=?,paginas_completadas=?,puntaje=?,esfuerzo=?,"
+            "overlay_detectado=?,proveedor_overlay=? WHERE id=?",
+            (S.estado, S.modo, S.motivo, S.n_ok, S.puntaje, S.esfuerzo, int(bool(S.overlay)), S.overlay, S.sid))
+        self.con.commit()
+
+    def guardar_pagina(self, S, url, final, origen, capa, prof, estado, motivo, codigo, ms, intentos, res=None):
+        with self.con:  # transacción atómica
+            pid = self.con.execute(
+                "INSERT INTO pagina(sitio_ejecucion_id,url_solicitada,url_final,origen,capa,profundidad,estado,motivo,"
+                "codigo_http,duracion_ms,intentos) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (S.sid, url, final, origen, capa, prof, estado, motivo, codigo, ms, intentos)).lastrowid
+            for tr, r in (res or {}).items():
+                rid = self.con.execute(
+                    "INSERT INTO resultado_criterio(pagina_id,tr_id,resultado,sujeto_revision,n_elementos,fuente_deteccion) "
+                    "VALUES(?,?,?,?,?,?)", (pid, tr, r.resultado, int(r.sujeto), len(r.hallazgos), r.fuente)).lastrowid
+                for h in r.hallazgos:
+                    self.con.execute(
+                        "INSERT INTO hallazgo(resultado_criterio_id,tipo,regla,descripcion,impacto,selector,fragmento_html,"
+                        "ayuda_url,como_corregir,captura,ubicacion,detalle) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (rid, h.tipo, h.regla, h.descripcion, h.impacto, h.selector, h.fragmento, h.ayuda_url,
+                         h.como_corregir, h.captura, h.ubicacion, h.detalle))
+
+    def incidencia(self, S, url, tipo, detalle):
+        """Registra un evento de funcionamiento; no hace nada si el usuario no autorizó las métricas."""
+        if not self.metricas:
+            return
+        self.con.execute("INSERT INTO incidencia(ejecucion_id,sitio,url,tipo,detalle,fecha) VALUES(?,?,?,?,?,?)",
+                         (self.eid, S.nombre, url, tipo, (detalle or "")[:300], datetime.now().isoformat()))
+        self.con.commit()

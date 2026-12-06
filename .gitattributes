@@ -1,0 +1,15 @@
+# Saltos de línea: LF en todo el texto del proyecto, sin conversiones según el sistema operativo
+# (evita las advertencias "LF will be replaced by CRLF" y los diffs que solo cambian saltos de línea).
+* text=auto eol=lf
+
+# Archivos de datos que el bot verifica con un hash SHA-256 (o cuyo hash queda registrado en cada ejecución):
+# Git no debe modificar ni un byte, o el bot se negaría a iniciar en otro equipo.
+src/bot_accesibilidad/datos/axe.min.js -text
+src/bot_accesibilidad/datos/axe_es.json -text
+src/bot_accesibilidad/datos/matriz_trazabilidad.csv -text
+
+# Binarios
+*.png binary
+*.pdf binary
+*.zip binary
+*.sqlite binary
