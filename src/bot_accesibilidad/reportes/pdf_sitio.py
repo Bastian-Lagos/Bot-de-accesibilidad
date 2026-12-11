@@ -1,11 +1,11 @@
-"""Reporte PDF de un sitio: Portada, Criterios fallidos y Cierre."""
+"""Reporte PDF de un sitio: Portada, Criterios fallidos, Criterios sujetos a revisión y Cierre."""
 from pathlib import Path
 
 from reportlab.lib.units import cm
 from reportlab.platypus import Image, PageBreak, Spacer
 
 from bot_accesibilidad.reportes.componentes import (ALCANCE, AVISO_SUBJETIVO, Marcador, Plantilla, celda_multilinea,
-                                                      estrellas_imagen, explicacion, p, referencias, tabla)
+                                                      alcance, estrellas_imagen, explicacion, p, referencias, tabla)
 
 GRUPOS_EXCLUSION = [
     ("no_aplicable", "No aplicables (las páginas evaluadas no tienen elementos a los que el criterio aplique)"),
@@ -29,9 +29,12 @@ def _bloque_criterios(S, por_id):
             el += [p(f"{titulo} — {len(ids)}", "Heading5"), _lista_ids(ids, por_id)]
     if not hay:
         el.append(p("Ninguno: se evaluaron todos los criterios."))
-    cumplidos = [t for t, i in S.info.items() if "f" in i and not i["paginas_infr"]]
-    el += [p("Criterios evaluados sin infracciones detectadas", "Heading3"),
-           _lista_ids(cumplidos, por_id) if cumplidos else p("Ninguno.")]
+    completos = [t for t, i in S.info.items() if "f" in i and not i["paginas_infr"] and not i["sujeto"]]
+    el += [p("Criterios que cumplen (sin infracciones detectadas)", "Heading3"),
+           _lista_ids(completos, por_id) if completos else p("Ninguno.")]
+    parciales = [t for t, i in S.info.items() if "f" in i and not i["paginas_infr"] and i["sujeto"]]
+    el += [p("Criterios que cumplen solo en lo evaluado: se recomienda una revisión manual para confirmarlos", "Heading3")]
+    el += ([p(f"{t} ({por_id[t]['referencia_wcag']}): {alcance(t)}", "Pequena") for t in parciales] if parciales else [p("Ninguno.")])
     return el
 
 
@@ -53,6 +56,21 @@ def _donde(h):
     """Texto de la columna «Dónde está»: ubicación para no técnicos y, si existe, la medición que permite verificar el hallazgo."""
     texto = h.ubicacion or "No determinada"
     return f"{texto}\nMedición: {h.detalle}" if h.detalle else texto
+
+
+def _revision(m, i):
+    """Bloque de un criterio sujeto a revisión: qué no verifica el bot y los elementos concretos que conviene mirar."""
+    el = [p(f"{m['id']} · WCAG {m['referencia_wcag']} ({m['nivel']})", "Heading4"),
+          p(f"Qué no verifica la evaluación automática: {alcance(m['id'])}", "Pequena"), referencias(m)]
+    if i["por_revisar"]:
+        filas = [["Página", "Dónde está", "Elemento (HTML)"]] + [
+            [h.url, celda_multilinea(_donde(h)), (h.fragmento or "")[:200]] for h in i["por_revisar"][:10]]
+        el += [Spacer(1, 3), p("Elementos a revisar:", "Pequena"), tabla(filas, [5.2 * cm, 6.0 * cm, 5.3 * cm])]
+        if len(i["por_revisar"]) > 10:
+            el.append(p(f"... y {len(i['por_revisar']) - 10} más en la base de datos.", "Pequena"))
+    else:
+        el.append(p("El bot no señaló elementos concretos; confirme el criterio directamente en la página.", "Pequena"))
+    return el + [Spacer(1, 6)]
 
 
 def _criterio(m, i, S):
@@ -82,7 +100,6 @@ def elementos_sitio(S, matriz, version, fecha, anidado=False):
     if S.puntaje is None:
         return _portada_no_evaluable(S, nivel)
     por_id = {m["id"]: m for m in matriz}
-    rev = [m for m in matriz if S.info[m["id"]]["sujeto"] and "f" in S.info[m["id"]]]
     # --- Portada
     el = [Marcador(f"{S.sid}_portada", "Portada", nivel), p(f"Reporte de accesibilidad: {S.nombre}", "Title"),
           p(f"Dirección inicial: {S.url}"),
@@ -90,8 +107,9 @@ def elementos_sitio(S, matriz, version, fecha, anidado=False):
                  ["Calificación", estrellas_imagen(S.estrellas)], ["Fecha de ejecución / versión del bot", f"{fecha} / {version}"],
                  ["Fallo más repetido", S.mas_repetido], ["Fallo más grave", S.mas_grave],
                  ["Modo / overlay detectado", f"{S.modo} / {S.overlay or 'no'}"]], [6 * cm, 10.5 * cm], cabecera=False),
-          Spacer(1, 8), p(ALCANCE, "Italic"), p("Criterios que requieren revisión manual", "Heading3"), p(AVISO_SUBJETIVO),
-          p(", ".join(f"{m['id']} ({m['wcag']})" for m in rev) or "Ninguno")]
+          Spacer(1, 8), p(ALCANCE, "Italic"),
+          p("Los criterios con infracciones se detallan en «Criterios fallidos», y los que cumplen solo en lo evaluado o tienen elementos "
+            "por revisar, en «Criterios sujetos a revisión».", "Pequena")]
     el += _bloque_criterios(S, por_id)
     # --- Criterios fallidos
     el += [PageBreak(), Marcador(f"{S.sid}_fallidos", "Criterios fallidos", nivel), p("Criterios fallidos", "Heading2")]
@@ -100,11 +118,22 @@ def elementos_sitio(S, matriz, version, fecha, anidado=False):
         el.append(p("No se detectaron criterios con infracciones en las páginas evaluadas."))
     for m in fallidos:
         el += _criterio(m, S.info[m["id"]], S)
+    # --- Criterios sujetos a revisión
+    el += [PageBreak(), Marcador(f"{S.sid}_revision", "Criterios sujetos a revisión", nivel), p("Criterios sujetos a revisión", "Heading2"),
+           p(AVISO_SUBJETIVO)]
+    por_revisar = [m for m in matriz if S.info[m["id"]]["sujeto"] and "f" in S.info[m["id"]]]
+    if not por_revisar:
+        el.append(p("Ningún criterio evaluado requiere revisión manual."))
+    for m in por_revisar:
+        el += _revision(m, S.info[m["id"]])
     # --- Cierre
     el += [PageBreak(), Marcador(f"{S.sid}_cierre", "Cierre", nivel), p("Cierre", "Heading2"),
            p(f"Páginas evaluadas: {S.n_ok}. No evaluadas u omitidas: {len(S.omitidas)}."),
            p(f"Enlaces no visitados por repetir un patrón de dirección ya evaluado: {S.filtrados}.")]
     el += [p(f"• {u}: {mot}") for u, mot in S.omitidas[:30]]
+    if S.parciales:
+        el += [p(f"Páginas con análisis interrumpido ({len(S.parciales)}): los criterios pendientes quedaron como no evaluables.")]
+        el += [p(f"• {u}: {mot}") for u, mot in S.parciales[:30]]
     return el + [p("Los overlays de accesibilidad no sustituyen la corrección del código."), p(ALCANCE, "Italic")]
 
 

@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.2] - 2026-12-09
+
+Lote 1 de los módulos propios: teclado y foco.
+
+### Añadido
+- Recorrido de la página con el teclado, una sola vez por página y compartido por varios criterios: solo Tab, Shift+Tab y Escape, con ritmo
+  limitado (10 pulsaciones por segundo, que baja si la página responde lento) y detección de bucles y de foco atrapado.
+- Protección durante la interacción: se bloquean las navegaciones de la página (respondiéndolas con 204 para que no cambie), todo envío de
+  datos, las ventanas emergentes y los diálogos; cada intento queda registrado como evidencia.
+- Criterios nuevos: TR-18 (contenido al pasar el puntero o enfocar), TR-19 y TR-59 (teclado), TR-20 (sin trampas de teclado),
+  TR-21 (atajos de teclado), TR-27 (orden del foco), TR-30 (foco visible), TR-31 (apariencia del foco), TR-39 (al recibir el foco)
+  y TR-40 (al recibir entradas). Ya son 36 los criterios evaluados.
+- Sección «Criterios sujetos a revisión» en los reportes, que cumple lo que pide el SRS: el criterio conserva su resultado preliminar,
+  queda marcado e indica qué no verifica el bot y qué elementos conviene mirar. La portada separa tres categorías: cumple, cumple solo
+  en lo evaluado (revisión recomendada) y con infracciones.
+- Cronómetro por página: a los 60 s se avisa y el usuario puede pulsar S para saltar los criterios pendientes (quedan no evaluables) sin
+  detener el trabajo; a los 300 s se omiten solos. Las páginas interrumpidas se listan en el cierre del reporte.
+- Opción `--sin-interaccion` para no simular teclado ni puntero.
+- Registro de los escuchas de eventos de la página (clic, teclado, cambios) para detectar elementos clicables sin foco y atajos globales.
+- Columna «alcance» («qué no verifica la evaluación automática») en `explicaciones_criterios.csv`, y `docs/modo_revision_profunda.md`.
+
+### Corregido
+- Un cambio de `outline-offset` al enfocar (que Chrome hace aunque el contorno sea `none`) se contaba como indicador de foco visible.
+
 ## [0.1.1] - 2026-12-06
 
 ### Añadido

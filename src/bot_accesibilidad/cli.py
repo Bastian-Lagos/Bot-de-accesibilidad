@@ -95,6 +95,8 @@ def construir_parser():
                     help="incluir capturas de pantalla de las infracciones (1 por criterio y sitio); si se omite, se pregunta al iniciar")
     ev.add_argument("--metricas", choices=["si", "no"],
                     help="guardar métricas de funcionamiento del bot; si se omite se usa la decisión guardada en .env")
+    ev.add_argument("--sin-interaccion", action="store_true",
+                    help="no simula teclado ni puntero en las páginas (más rápido); los criterios que lo requieren quedan no evaluables")
     ev.add_argument("--crear-bd", action="store_true",
                     help="autoriza crear o actualizar la base de datos sin preguntar (necesario sin terminal interactivo)")
     ev.add_argument("--salida", default="salida")

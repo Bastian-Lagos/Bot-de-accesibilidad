@@ -68,6 +68,7 @@ class Sitio:
     sid: int | None = None
     redir_ext: str | None = None
     # --- contadores para las métricas
+    parciales: list = field(default_factory=list)  # (url, motivo) de páginas cuyo análisis se interrumpió
     reintentos: int = 0
     errores_analisis: int = 0
     dominios_inexistentes: int = 0

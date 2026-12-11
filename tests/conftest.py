@@ -39,6 +39,8 @@ def navegador():
 
 @pytest.fixture
 def pagina(navegador):
+    from bot_accesibilidad.analisis import escuchas
     ctx = navegador.new_context(viewport={"width": 1280, "height": 720})
+    escuchas.instalar(ctx)  # igual que en el rastreador
     yield ctx.new_page()
     ctx.close()

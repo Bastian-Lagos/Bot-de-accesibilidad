@@ -81,7 +81,7 @@ def ejecutar(a, ui):
 
     log.info(f"Bot de accesibilidad {config.VERSION} · {len(sitios)} sitio(s) · máx. páginas={a.max_paginas} · "
              f"máx. capas de subdominios={a.max_subdominios} · imágenes={'sí' if a.imagenes else 'no'} · "
-             f"métricas={'sí' if con_metricas else 'no'} · salida={salida}")
+             f"métricas={'sí' if con_metricas else 'no'} · interacción={'no' if a.sin_interaccion else 'sí'} · salida={salida}")
     dir_rel = f"Reporte_{inicio:%d_%m_%Y}"  # imágenes y reportes de la ejecución
     repo.iniciar_ejecucion({"sitios": [u for _, u in sitios], "max_paginas": a.max_paginas, "max_subdominios": a.max_subdominios,
                             "max_por_patron": a.max_por_patron, "imagenes": a.imagenes, "metricas": con_metricas,

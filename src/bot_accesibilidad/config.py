@@ -32,6 +32,18 @@ UBICACIONES_POR_CRITERIO = 10  # hallazgos por criterio y página a los que se c
 CAPTURA_MAX_ANCHO, CAPTURA_MAX_ALTO, CAPTURA_MARGEN, CAPTURA_MARGEN_MIN = 700, 400, 60, 8
 CAPTURA_INTENTOS_POR_CRITERIO = 5
 
+# --- interacción con la página: teclado y puntero (solo Tab, Shift+Tab, Escape y movimiento del puntero; nunca Enter, espacio ni clics)
+TECLADO_PULSACIONES_POR_SEGUNDO = 10  # ritmo máximo; baja solo si la página tarda en responder
+TECLADO_MAX_SEGURIDAD = 3000  # guarda contra bucles infinitos; no limita la evaluación de un sitio normal
+TECLADO_MAX_PULSACIONES_MARCO = 80  # pulsaciones seguidas dentro de un mismo marco (iframe) antes de darlo por atrapado
+HOVER_MAX_ELEMENTOS = 15  # elementos con contenido al pasar el puntero que se prueban por página
+FOCO_SALTO_ATRAS_PX = 720  # TR-27 (valor provisional): retroceso vertical del foco que se señala para revisión
+FOCO_GROSOR_MIN_PX, FOCO_CONTRASTE_MIN = 2, 3.0  # TR-31: grosor y contraste mínimos del indicador de foco
+
+# --- tiempo por página
+TIEMPO_AVISO_PAGINA = 60  # segundos de análisis tras los cuales se ofrece saltar la página
+TIEMPO_MAX_PAGINA = 300  # segundos tras los cuales se omiten solos los criterios pendientes
+
 # --- preferencias (.env)
 RECORDATORIO_METRICAS_CADA = 10
 

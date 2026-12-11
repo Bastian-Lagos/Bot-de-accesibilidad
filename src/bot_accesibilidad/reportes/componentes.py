@@ -67,6 +67,12 @@ def explicacion(tr_id):
     return Paragraph(f"<b>En palabras simples:</b> {escape(e[0])}<br/><b>Por qué importa:</b> {escape(e[1])}", EST["Pequena"])
 
 
+def alcance(tr_id):
+    """Qué no verifica la evaluación automática del criterio (texto de la columna «alcance»)."""
+    e = explicaciones().get(tr_id)
+    return (e[2] if e and len(e) > 2 and e[2] else "La evaluación automática de este criterio es parcial.")
+
+
 def referencias(m):
     """Párrafo con enlaces a la guía SENADIS (con su página) y a la página del criterio en WCAG 2.2."""
     partes = [f'<link href="{escape(u)}" color="blue">{escape(t)}</link>' if u else escape(t) for t, u in matriz_mod.referencias(m)]

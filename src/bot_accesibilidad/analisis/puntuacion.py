@@ -16,7 +16,8 @@ def agregar_sitio(paginas, matriz):
                     hall.append(_con_url(h, u))
         info[m["id"]] = {"N": N, "A": A, "fallos": len(hall), "hallazgos": hall,
                          "sujeto": any(r.sujeto for _, r in rs),
-                         "paginas_infr": sum(r.resultado == "infraccion" for _, r in rs)}
+                         "paginas_infr": sum(r.resultado == "infraccion" for _, r in rs),
+                         "por_revisar": [_con_url(h, u) for u, r in rs for h in r.hallazgos if h.tipo == "incompleto"]}
         if N == 0:
             if any(r.resultado == "no_aplicable" for _, r in rs):
                 motivo = "no_aplicable"

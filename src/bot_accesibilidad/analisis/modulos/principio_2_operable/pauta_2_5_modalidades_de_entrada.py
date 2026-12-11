@@ -37,7 +37,7 @@ JS_OBJETIVOS = r"""(min) => {
 
 
 @criterio("TR-60")
-def tamano_objetivo(page):
+def tamano_objetivo(page, ctx=None):
     """44x44 px. Sin excepción por espaciado (a diferencia del nivel AA). Las excepciones «equivalente» y «esencial»
     requieren juicio humano, por eso el criterio queda sujeto a revisión."""
     d = page.evaluate(JS_OBJETIVOS, 44)

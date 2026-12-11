@@ -13,8 +13,8 @@ Documento aparte: el código no cita requisitos. Rutas relativas a `src/bot_acce
 | RF-07 Cola persistente y reanudación | — | **No implementado** |
 | RF-08 Renderizado dinámico | `rastreo/navegador.py` (`procesar`) | Completo |
 | RF-09 Errores y bloqueos | `rastreo/navegador.py` (`procesar`), `ejecucion.py` | Completo |
-| RF-10 Evaluación de criterios | `analisis/consolidacion.py`, `analisis/axe.py`, `analisis/modulos/` | Parcial: 28 criterios evaluados (2 módulos propios: TR-15 y TR-60; el resto con axe-core); ver `docs/criterios_implementados.md` |
-| RF-11 Criterios sujetos a revisión | `analisis/consolidacion.py`, `reportes/pdf_sitio.py` | Completo |
+| RF-10 Evaluación de criterios | `analisis/consolidacion.py`, `analisis/axe.py`, `analisis/modulos/` | Parcial: 36 criterios evaluados (módulos propios y axe-core); ver `docs/criterios_implementados.md` |
+| RF-11 Criterios sujetos a revisión | `analisis/consolidacion.py`, `reportes/pdf_sitio.py` (sección «Criterios sujetos a revisión») | Completo |
 | RF-12 Evidencia por hallazgo | `analisis/axe.py`, `analisis/ubicacion.py`, `capturas/capturador.py`, `analisis/privacidad.py` | Completo (capturas con `--imagenes si`) |
 | RF-13 Overlays | `config.FIRMAS_OVERLAY`, `rastreo/navegador.py` | Parcial: lista fija en `config.py` |
 | RF-14 Puntuación | `analisis/puntuacion.py` | Completo |

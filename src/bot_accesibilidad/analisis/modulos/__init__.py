@@ -1,6 +1,6 @@
 """Registro de módulos propios de evaluación (criterios que axe-core no cubre).
 
-Cada criterio es una función decorada con @criterio("TR-n") dentro de un archivo por pauta SENADIS, agrupado en una
+Cada criterio es una función `(page, ctx=None)` decorada con @criterio("TR-n") dentro de un archivo por pauta SENADIS, agrupado en una
 carpeta por principio WCAG. Agregar un módulo no exige tocar el núcleo: basta crear la función en el archivo de su pauta
 (o crear el archivo si no existe); se descubre automáticamente. Ver docs/arquitectura.md.
 """
@@ -29,15 +29,18 @@ def cargar():
         _cargado = True
 
 
-def ejecutar(page, fase):
+def ejecutar(page, fase, ctx=None):
     """Ejecuta los módulos de la fase. Devuelve ({tr_id: (resultado, [hallazgos][, requiere_revision])}, errores)."""
     cargar()
     resultados, errores = {}, []
     for tr, (f, funcion) in sorted(REGISTRO.items()):
         if f != fase:
             continue
+        if ctx is not None and ctx.debe_saltar():  # tiempo excedido o el usuario pidió saltar: los criterios pendientes quedan no evaluables
+            errores.append(f"módulo {tr} omitido en {page.url}: se saltó el análisis pendiente de la página")
+            continue
         try:
-            resultados[tr] = funcion(page)
+            resultados[tr] = funcion(page, ctx)
         except Exception as e:  # el criterio queda no evaluable y la ejecución continúa
             msg = f"módulo {tr} falló en {page.url}: {str(e).splitlines()[0][:200]}"
             log.warning("  " + msg)

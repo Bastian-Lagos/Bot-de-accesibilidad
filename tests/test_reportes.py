@@ -29,3 +29,22 @@ def test_reporte_de_sitio_y_unificado_con_marcadores(tmp_path):
     for nombre in ("a.pdf", "u.pdf"):
         datos = (tmp_path / nombre).read_bytes()
         assert datos.startswith(b"%PDF-1.") and b"/Outlines" in datos
+
+
+def test_la_portada_separa_tres_categorias_y_hay_una_seccion_de_criterios_sujetos_a_revision(tmp_path):
+    import shutil
+    import subprocess
+    matriz, _ = cargar_matriz(config.RUTA_MATRIZ)
+    res = {m["id"]: ResultadoCriterio("sin_infraccion", fuente="axe_core") for m in matriz}
+    res["TR-1"] = ResultadoCriterio("infraccion", fuente="axe_core", hallazgos=[Hallazgo("violacion", "image-alt", "d", fragmento="<img>")])
+    res["TR-27"] = ResultadoCriterio("sin_infraccion", fuente="modulo_propio", sujeto=True, hallazgos=[
+        Hallazgo("incompleto", "modulo_TR-27", "El foco retrocede", selector="a#c", fragmento="<a id='c'>", ubicacion="Enlace «tres»", detalle="Sube 1900 px")])
+    S = Sitio(nombre="Sitio", url="https://x.cl/", base="x.cl", sid=1, carpeta=".", paginas=[PaginaEvaluada("https://x.cl/", res)])
+    puntuacion.cerrar_sitio(S, matriz)
+    info = S.info["TR-27"]
+    assert info["sujeto"] and len(info["por_revisar"]) == 1 and info["por_revisar"][0].url == "https://x.cl/" and not info["paginas_infr"]
+    reporte_sitio(tmp_path / "s.pdf", S, matriz, "t", "f")
+    if shutil.which("pdftotext"):
+        texto = subprocess.run(["pdftotext", "-layout", str(tmp_path / "s.pdf"), "-"], capture_output=True, text=True).stdout
+        assert "Criterios sujetos a revisión" in texto and "Criterios que cumplen solo en lo evaluado" in texto
+        assert "Qué no verifica la evaluación automática" in texto and "Sube 1900 px" in texto

@@ -29,12 +29,12 @@ def cargar_matriz(ruta):
 
 
 def cargar_explicaciones(ruta):
-    """{tr_id: (que_es, por_que_importa)}: descripciones en lenguaje simple para lectores no expertos."""
+    """{tr_id: (que_es, por_que_importa, alcance)}: descripciones en lenguaje simple y qué no verifica la evaluación automática."""
     ruta = Path(ruta)
     if not ruta.is_file():
         return {}
     with open(ruta, encoding="utf-8") as fh:
-        return {f["id"]: (f["que_es"], f["por_que_importa"]) for f in csv.DictReader(fh)}
+        return {f["id"]: (f["que_es"], f["por_que_importa"], f.get("alcance", "")) for f in csv.DictReader(fh)}
 
 
 def verificar_axe(ruta):

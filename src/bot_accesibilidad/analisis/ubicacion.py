@@ -94,6 +94,7 @@ def formatear(d):
 
 def describir_hallazgos(page, hallazgos):
     """Completa h.ubicacion de una lista de hallazgos (con la ventana en su tamaño actual)."""
+    hallazgos = [h for h in hallazgos if not h.ubicacion]
     if hallazgos:
         for h, d in zip(hallazgos, page.evaluate(JS_UBICACION, [h.selector for h in hallazgos])):
             h.ubicacion = formatear(d)
@@ -101,4 +102,5 @@ def describir_hallazgos(page, hallazgos):
 
 def describir(page, res, tope=config.UBICACIONES_POR_CRITERIO):
     """Completa h.ubicacion de los primeros hallazgos de cada criterio. Debe ejecutarse antes de las capturas."""
-    describir_hallazgos(page, [h for x in res.values() for h in [h for h in x.hallazgos if h.tipo == "violacion"][:tope]])
+    # primero las infracciones y luego los elementos por revisar, hasta `tope` por criterio
+    describir_hallazgos(page, [h for x in res.values() for h in sorted(x.hallazgos, key=lambda h: h.tipo != "violacion")[:tope]])

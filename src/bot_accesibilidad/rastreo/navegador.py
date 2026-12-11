@@ -5,7 +5,9 @@ from collections import Counter, deque
 from urllib.parse import urlparse
 
 from bot_accesibilidad import config
-from bot_accesibilidad.analisis import consolidacion, puntuacion
+from bot_accesibilidad.analisis import consolidacion, escuchas, puntuacion
+from bot_accesibilidad.analisis.contexto import Contexto
+from bot_accesibilidad.analisis.vigilante import Vigilante
 from bot_accesibilidad.capturas.capturador import Capturador
 from bot_accesibilidad.modelos import PaginaEvaluada, Sitio
 from bot_accesibilidad.rastreo.alcance import clasificar, host, normalizar, patron_url, sin_www, url_valida
@@ -62,6 +64,7 @@ class Rastreador:
                 S.reintentos += 1
             self.limitador.esperar(S.base, delay)
             ctx = self.browser.new_context(user_agent=config.UA, viewport={"width": 1280, "height": 720}, accept_downloads=False)
+            escuchas.instalar(ctx)  # registra los escuchas de eventos de la página (clic, teclado, cambios)
             hosts, S.redir_ext = set(), None
             try:
                 ctx.route("**/*", lambda route, rq: self._filtrar(route, rq, S))
@@ -139,7 +142,16 @@ class Rastreador:
                     for firma, prov in config.FIRMAS_OVERLAY.items():
                         if h.endswith(firma):
                             S.overlay = prov
-                res, errores = consolidacion.analizar_pagina(page, self.matriz, self.axe_js, self.axe_es, S.capt)
+                vigilante = Vigilante()
+                vigilante.iniciar(final)
+                contexto = Contexto(page, vigilante, interaccion=not getattr(self.a, "sin_interaccion", False))
+                try:
+                    res, errores = consolidacion.analizar_pagina(page, self.matriz, self.axe_js, self.axe_es, S.capt, contexto)
+                finally:
+                    vigilante.detener()
+                if vigilante.saltar:
+                    S.parciales.append((final, vigilante.razon))
+                    self.repo.incidencia(S, final, "analisis_parcial", vigilante.razon)
                 for msg in errores:
                     S.errores_analisis += 1
                     self.repo.incidencia(S, final, "analisis", msg)

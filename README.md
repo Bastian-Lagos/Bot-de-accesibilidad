@@ -83,10 +83,15 @@ bot-accesibilidad evaluar            # sin sitios: evalúa los 10 sitios por def
 | `--imagenes si\|no` | Incluye capturas de pantalla de las infracciones. Si se omite, pregunta al iniciar. |
 | `--reportes unificado\|individual\|ambos` | Tipo de reporte. Si se omite, pregunta al terminar. |
 | `--metricas si\|no` | Guarda o no métricas de funcionamiento en esta ejecución (ver más abajo). |
+| `--sin-interaccion` | No simula teclado ni puntero en las páginas (más rápido); esos criterios quedan no evaluables. |
 | `--crear-bd` | Autoriza crear o actualizar la base de datos sin preguntar (necesario sin terminal interactiva). |
 | `--salida CARPETA` | Carpeta de salida (por defecto `salida`). |
 
 Códigos de salida: `0` correcto · `1` error de ejecución · `2` parámetros inválidos · `130` interrumpido con Ctrl + C.
+
+### Si una página tarda mucho
+A los 60 segundos de análisis en una página, el bot avisa y puede pulsar **S** para saltarla (en macOS y Linux, S y Enter); no se detiene el trabajo
+mientras decide. Los criterios pendientes de esa página quedan como no evaluables. A los 300 segundos se omiten solos.
 
 ### Qué se genera
 ```

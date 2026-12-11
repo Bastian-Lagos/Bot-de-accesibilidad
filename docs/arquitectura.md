@@ -40,13 +40,13 @@ Los archivos se crean al implementar cada módulo (no se dejan vacíos). Plan:
 |---|---|
 | `pauta_1_2_medios_tempodependientes.py` | TR-2, TR-3, TR-4, TR-5, TR-6 |
 | `pauta_1_3_adaptable.py` | TR-7, TR-8, TR-9, TR-10 |
-| `pauta_1_4_distinguible.py` | TR-11, TR-12, TR-14, **TR-15 ✔**, TR-16, TR-17, TR-18, TR-54 |
-| `pauta_2_1_accesible_por_teclado.py` | TR-19, TR-20, TR-21, TR-59 |
+| `pauta_1_4_distinguible.py` | TR-11, TR-12, TR-14, **TR-15 ✔**, TR-16, TR-17, **TR-18 ✔**, TR-54 |
+| `pauta_2_1_accesible_por_teclado.py` | **TR-19 ✔**, **TR-20 ✔**, **TR-21 ✔**, **TR-59 ✔** |
 | `pauta_2_2_tiempo_suficiente.py` | TR-22, TR-23 |
 | `pauta_2_3_convulsiones_y_reacciones_fisicas.py` | TR-24 |
-| `pauta_2_4_navegable.py` | TR-27, TR-28, TR-30, TR-31 |
+| `pauta_2_4_navegable.py` | **TR-27 ✔**, TR-28 (nivel sitio), **TR-30 ✔**, **TR-31 ✔** |
 | `pauta_2_5_modalidades_de_entrada.py` | TR-32, TR-33, TR-35, TR-36, **TR-60 ✔** (TR-37 se evalúa con la regla `target-size` de axe-core) |
-| `pauta_3_2_predecible.py` | TR-39, TR-40, TR-41, TR-42, TR-43, TR-57 |
+| `pauta_3_2_predecible.py` | **TR-39 ✔**, **TR-40 ✔**, TR-41, TR-42, TR-43, TR-57 |
 | `pauta_3_3_asistencia_en_la_entrada.py` | TR-44, TR-46, TR-47, TR-49 |
 | `pauta_4_1_compatible.py` | TR-52 |
 
@@ -70,6 +70,14 @@ def mi_criterio(page):
 
 `resultado` es uno de `infraccion`, `sin_infraccion`, `no_aplicable`, `no_evaluable`. Si el módulo lanza una excepción, el criterio queda
 no evaluable, el error se registra y la ejecución continúa.
+
+## Interacción segura con la página
+
+Los módulos que interactúan (teclado y puntero) comparten tres piezas en `analisis/`: `teclado.py` (un solo recorrido con Tab por página,
+memorizado en el `Contexto`), `proteccion.py` (bloquea navegaciones y envíos de datos mientras se interactúa) y `vigilante.py` (cronómetro
+por página con aviso a los 60 s y salto opcional). Todas las pruebas de interacción pulsan únicamente Tab, Shift+Tab y Escape y mueven el
+puntero: nunca Enter, espacio ni clics. Los módulos reciben el contexto como segundo argumento y deben consultar `ctx.debe_saltar()` en
+sus bucles largos.
 
 ## Flujo de una ejecución
 
