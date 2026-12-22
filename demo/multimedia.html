@@ -1,0 +1,15 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Demo lote 3</title>
+<style>body{font-family:sans-serif;margin:16px}@keyframes g{from{margin-left:0}to{margin-left:60px}}@keyframes d{from{opacity:0}to{opacity:1}}
+.mueve{width:240px;height:50px;background:#ddd;animation:g 2s linear infinite alternate}.flash{width:500px;height:300px;background:#000;animation:d .2s linear infinite alternate}
+.carousel{width:300px;height:80px;border:1px solid #888}.carousel div{display:none}.carousel div.on{display:block}</style></head><body>
+<h1>Demo de multimedia y movimiento</h1>
+<audio autoplay src="a.mp3"></audio>
+<video controls src="v.mp4" width="320" height="180"><track kind="subtitles" src="sub.vtt"></video>
+<iframe src="https://www.youtube.com/embed/abc123" width="320" height="180" title="Video institucional"></iframe>
+<a href="https://www.twitch.tv/canal">Ver en vivo</a>
+<div class="mueve">Oferta</div><div class="flash"></div>
+<div class="carousel" id="c"><div class="on">Uno</div><div>Dos</div></div>
+<p>Su sesión expirará en 5 minutos.</p>
+<script>setInterval(function(){var d=document.querySelectorAll('#c div');d[0].classList.toggle('on');d[1].classList.toggle('on');},800);
+setTimeout(function(){location.reload();},30000);</script>
+</body></html>

@@ -24,7 +24,9 @@ def _pagina(url, resultado):
 def test_todo_sin_infraccion_da_100_y_0():
     pag, matriz = _pagina("u", "sin_infraccion")
     info, puntaje, esfuerzo, excl = agregar_sitio([pag], matriz)
-    assert puntaje == pytest.approx(100) and esfuerzo == pytest.approx(0) and excl == []
+    assert puntaje == pytest.approx(100) and esfuerzo == pytest.approx(0)
+    # los criterios que solo se deciden con juicio humano (categoría A) no pueden declararse cumplidos: quedan pendientes y fuera del puntaje
+    assert {t for t, m in excl if m == "pendiente_revision"} == {m["id"] for m in matriz if m["categoria"] == "A"} and len(excl) == 13
 
 
 def test_todo_con_infraccion_da_0_y_100():
@@ -39,5 +41,7 @@ def test_criterios_excluidos_segun_su_motivo():
     pag.res["TR-2"] = ResultadoCriterio()  # nadie lo evaluó
     pag.res["TR-3"] = ResultadoCriterio("no_evaluable", fuente="axe_core")
     _, puntaje, _, excl = agregar_sitio([pag], matriz)
-    assert dict(excl) == {"TR-1": "no_aplicable", "TR-2": "sin_cobertura", "TR-3": "no_evaluable"}
+    motivos = dict(excl)
+    assert {t: motivos[t] for t in ("TR-1", "TR-2", "TR-3")} == {"TR-1": "no_aplicable", "TR-2": "sin_cobertura", "TR-3": "no_evaluable"}
+    assert {t for t, m in excl if m == "pendiente_revision"} == {m["id"] for m in matriz if m["categoria"] == "A"} - {"TR-2", "TR-3"}
     assert puntaje == pytest.approx(100)  # un criterio excluido no suma ni resta

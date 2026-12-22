@@ -7,19 +7,27 @@ def agregar_sitio(paginas, matriz):
     info, num_p, den_p, num_e, den_e, excl = {}, 0.0, 0.0, 0.0, 0.0, []
     for m in matriz:
         rs = [(p.url, p.res[m["id"]]) for p in paginas]
-        N = sum(r.resultado in ("infraccion", "sin_infraccion") for _, r in rs)
-        A = sum(r.resultado == "sin_infraccion" for _, r in rs)
+        cat = m.get("categoria", "C")
+        if cat == "A":  # solo con juicio humano: cuentan únicamente las páginas con infracción objetiva; «sin infracción» queda pendiente
+            N = sum(r.resultado == "infraccion" for _, r in rs)
+            A = 0
+        else:
+            N = sum(r.resultado in ("infraccion", "sin_infraccion") for _, r in rs)
+            A = sum(r.resultado == "sin_infraccion" for _, r in rs)
+        pendiente = cat == "A" and N == 0 and any(r.resultado == "sin_infraccion" for _, r in rs)
         hall = []
         for u, r in rs:
             for h in r.hallazgos:
                 if h.tipo == "violacion":
                     hall.append(_con_url(h, u))
         info[m["id"]] = {"N": N, "A": A, "fallos": len(hall), "hallazgos": hall,
-                         "sujeto": any(r.sujeto for _, r in rs),
+                         "sujeto": cat == "A" or any(r.sujeto for _, r in rs), "categoria": cat, "pendiente": pendiente,
                          "paginas_infr": sum(r.resultado == "infraccion" for _, r in rs),
                          "por_revisar": [_con_url(h, u) for u, r in rs for h in r.hallazgos if h.tipo == "incompleto"]}
         if N == 0:
-            if any(r.resultado == "no_aplicable" for _, r in rs):
+            if pendiente:
+                motivo = "pendiente_revision"
+            elif any(r.resultado == "no_aplicable" for _, r in rs):
                 motivo = "no_aplicable"
             elif all(r.fuente is None for _, r in rs):
                 motivo = "sin_cobertura"  # ni axe-core ni un módulo propio produjeron resultado

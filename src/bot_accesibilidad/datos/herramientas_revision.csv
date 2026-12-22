@@ -1,0 +1,7 @@
+herramienta,para_que,criterios
+"Navegador (Chrome, Firefox, Edge)","Lupa, zoom, herramientas para el desarrollador (F12) y vista de código.",Casi todos los criterios
+NVDA (lector de pantalla gratuito),"Escuchar cómo se anuncian nombres, funciones y estados.","TR-1, TR-29, TR-34, TR-51, TR-55"
+Colour Contrast Analyser (TPGi),Medir contraste entre dos colores con el cuentagotas.,"TR-13, TR-58, TR-16"
+PEAT (Photosensitive Epilepsy Analysis Tool),Analizar videos y animaciones en busca de destellos.,TR-24
+Extensión «Text Spacing Editor» o un marcador de espaciado,Aplicar el espaciado de texto del criterio.,TR-17
+Modo escala de grises del sistema o de las herramientas del navegador,Ver la página sin color.,TR-11

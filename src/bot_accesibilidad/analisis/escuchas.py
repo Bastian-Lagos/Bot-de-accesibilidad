@@ -1,7 +1,8 @@
 """Registro de los escuchas de eventos que la página instala con addEventListener.
 
 Se instala como script inicial del contexto del navegador, antes de que corra el código de la página. Permite saber, sin
-interactuar, qué elementos reaccionan al clic, qué atajos de teclado hay y qué campos reaccionan a un cambio.
+interactuar, qué elementos reaccionan al clic, qué atajos de teclado hay y qué campos reaccionan a un cambio. También registra los temporizadores
+largos (20 s o más) con un fragmento de su código, que sirven para detectar límites de tiempo (cierres de sesión, recargas).
 """
 JS_INIT_ESCUCHAS = r"""(() => {
   if (window.__botEscuchas) return;
@@ -16,6 +17,15 @@ JS_INIT_ESCUCHAS = r"""(() => {
     } catch (e) {}
     return original.call(this, tipo, ...resto);
   };
+  const tmp = [];
+  window.__botTemporizadores = tmp;  // [función, milisegundos, fragmento del código]
+  for (const nombre of ['setTimeout', 'setInterval']) {
+    const orig = window[nombre];
+    window[nombre] = function (fn, ms, ...resto) {
+      try { if (tmp.length < 300 && Number(ms) >= 20000) tmp.push([nombre, Number(ms), String(fn).slice(0, 400)]); } catch (e) {}
+      return orig.call(this, fn, ms, ...resto);
+    };
+  }
 })();"""
 
 

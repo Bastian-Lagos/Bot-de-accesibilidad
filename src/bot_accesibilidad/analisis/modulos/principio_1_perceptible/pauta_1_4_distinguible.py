@@ -179,3 +179,41 @@ def contenido_al_pasar_el_puntero(page, ctx=None):
     if probados == 0:
         return "no_evaluable", []
     return ("infraccion" if hs else "sin_infraccion"), hs, True  # solo se prueba una muestra y no se verifica la persistencia
+
+
+# ------------------------------------------------------------------ TR-12: control del audio
+JS_CONTROL_AUDIO = r"""() => {
+  const t = x => ((x.getAttribute('aria-label') || '') + ' ' + (x.title || '') + ' ' + (x.textContent || '')).trim();
+  const CTRL = /paus|deten|silenci|mute|volumen|volume|stop|apagar sonido|sin sonido/i;
+  return [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=checkbox],input[type=range]')]
+    .filter(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && CTRL.test(t(x)); }).length;
+}"""
+
+
+@criterio("TR-12")
+def control_del_audio(page, ctx=None):
+    """Audio que se inicia solo con sonido (atributo `autoplay` sin `muted`, o reproductor incrustado con autoplay=1 sin silencio) y que
+    dura más de 3 s: debe tener controles o un botón visible para pausarlo o silenciarlo. Complementa la regla `no-autoplay-audio` de
+    axe-core, que solo mide medios con duración conocida. Si la duración se desconoce, queda para revisión (sujeto a revisión)."""
+    from bot_accesibilidad.analisis.modulos.principio_1_perceptible.pauta_1_2_multimedia_dependiente_del_tiempo import (
+        _h, _mayuscula, _nombre_medio, inventario)
+    medios = [m for m in inventario(page, ctx) if m["tipo"] in ("audio", "video", "tercero")]
+    if not medios:
+        return "no_aplicable", []
+    botones = page.evaluate(JS_CONTROL_AUDIO)
+    hs, auto = [], 0
+    for m in medios:
+        suena = (m["autoplay"] or m["reproduciendo"]) and not m["silencio"]
+        if not suena or (m["duracion"] is not None and m["duracion"] <= 3):
+            continue
+        auto += 1
+        if m["tipo"] == "tercero":  # los reproductores de terceros traen sus propios controles; lo dudoso es que arranquen con sonido
+            hs.append(_h("TR-12", "incompleto", f"El {_nombre_medio(m)} se inicia solo, con sonido", m,
+                         "La dirección incluye autoplay=1 y no pide silencio (mute=1).",
+                         "Evite el inicio automático con sonido; si es indispensable, inicie en silencio (mute=1)."))
+        elif not m["controles"] and botones == 0:
+            hs.append(_h("TR-12", "violacion", f"{_mayuscula(_nombre_medio(m))} que suena solo, sin controles ni un botón para pausarlo o silenciarlo", m,
+                         "Tiene autoplay, no está silenciado y la página no muestra controles de pausa, detención ni volumen." +
+                         (f" Dura {m['duracion']} s." if m["duracion"] else " No se pudo conocer su duración."),
+                         "Agregue el atributo controls o un botón visible al comienzo de la página que lo pause o silencie; mejor aún, no lo inicie automáticamente."))
+    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs

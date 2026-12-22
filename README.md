@@ -102,8 +102,42 @@ salida/
    ├─ reporte_<sitio>_<fecha>.pdf  reportes individuales
    ├─ reporte_unificado_<fecha>.pdf  resumen comparativo, índice y detalle de cada sitio
    ├─ metricas_<fecha>.csv        solo si autorizó las métricas
+   ├─ revision_manual/            revisión manual (siempre): hoja .xlsx de revisión + manual en PDF por sitio
    └─ capturas/                   solo con --imagenes si
 ```
+
+### Revisión manual y actualización del puntaje
+Algunos criterios dependen del juicio de una persona (por ejemplo, si unos subtítulos reflejan lo que se dice). Para cada sitio, el bot
+entrega **siempre** en `revision_manual/`:
+
+- una **hoja de cálculo `.xlsx`**, que es la herramienta de revisión: lista los elementos a revisar con su ubicación (descrita y técnica),
+  incluye por criterio el procedimiento paso a paso y las reglas para decidir, y ofrece una lista desplegable de veredictos (Cumple,
+  No cumple, No aplica, No se pudo verificar) para dos revisores. La hoja «Resumen» muestra de inmediato el puntaje original y el
+  actualizado (por ejemplo, 68,0 → 62,0). Solo pide un apodo por revisor, sin datos personales. Usa listas desplegables estándar,
+  compatibles con Excel 2007 o posterior, LibreOffice y Google Sheets;
+- un **manual en PDF accesible** (etiquetado, con marcadores, idioma y títulos) que explica cómo usar la hoja, qué significa cada
+  hoja y columna, cómo se recalcula el puntaje y cómo usar el comando `revisar`. Incluye la referencia de los criterios y las
+  herramientas opcionales. No es un formulario para imprimir.
+
+Para guardar el resultado y obtener un archivo comparativo:
+
+```
+bot-accesibilidad revisar salida/Reporte_DD_MM_YYYY/revision_manual/revision_<sitio>_<fecha>.xlsx
+```
+
+El comando muestra el puntaje, el esfuerzo y las estrellas antes y después, escribe `comparacion_<archivo>.csv` y registra la revisión en
+`resultados.sqlite` (use `--crear-bd` si la base necesita actualizarse). «No cumple» convierte la página en infracción de ese criterio;
+«No aplica» en todos los elementos de una página la retira del criterio; «Cumple», «No se pudo verificar», los desacuerdos entre revisores y
+los elementos sin veredicto no cambian el puntaje. Las infracciones con evidencia objetiva siguen en el reporte principal; la hoja de revisión contiene
+solo lo que requiere juicio humano (y una fila general por criterio cuando el bot no puede decidir por sí solo).
+
+### Categorías de los criterios
+Cada criterio del reporte indica al final de su título cuánto cubre la evaluación automática (se define en `datos/categorias_criterios.csv`):
+
+- **Automático** (C): el bot decide con evidencia objetiva.
+- **Parcial (Se recomienda revisión)** (B): el bot da un resultado y puntaje, pero comprueba la forma y no el sentido.
+- **Requiere revisión (ver Manual de revisión)** (A): solo una persona puede decidir que cumple. El bot informa las infracciones objetivas; si no
+  hay, el criterio queda *pendiente* y fuera del puntaje. Los veredictos posteriores solo pueden mantener o reducir el puntaje.
 
 ### Calificación en estrellas
 +1 estrella por cada 20 puntos de accesibilidad (máximo 5) y −0,5 por cada 20 puntos de esfuerzo de corrección (mínimo 0).
@@ -150,6 +184,7 @@ Contacto y procedimiento para solicitar la exclusión de un sitio: *(completar a
 | SQLite | Almacenamiento de resultados | incluida en Python | Dominio público | [sqlite.org](https://www.sqlite.org/) |
 | ReportLab | Generación de reportes PDF | ≥ 4.2 | BSD | [reportlab.com](https://www.reportlab.com/opensource/) |
 | Pillow | Verificación de las capturas | ≥ 10 | MIT-CMU (HPND) | [python-pillow.org](https://python-pillow.org/) |
+| openpyxl | Hoja de cálculo de la revisión manual | ≥ 3.1 | MIT | [openpyxl.readthedocs.io](https://openpyxl.readthedocs.io/) |
 | pytest | Pruebas automatizadas | ≥ 8 | MIT | [pytest.org](https://pytest.org/) |
 | WCAG 2.2 | Pautas de accesibilidad de referencia | 2.2 | W3C | [w3.org/TR/WCAG22](https://www.w3.org/TR/WCAG22/) |
 | Guía técnica SENADIS | Adaptación nacional de los criterios | 2022 | — | [senadis.gob.cl](https://www.senadis.gob.cl/descarga/i/7571/documento) |

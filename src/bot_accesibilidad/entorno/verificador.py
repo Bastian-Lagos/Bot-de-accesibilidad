@@ -11,7 +11,7 @@ from bot_accesibilidad import config
 from bot_accesibilidad.analisis import matriz
 
 # módulo -> paquete pip. Versiones mínimas (las antiguas exigen compilar dependencias en Python nuevos).
-DEPENDENCIAS = {"playwright": "playwright>=1.56", "reportlab": "reportlab>=4.2", "PIL": "pillow>=10"}
+DEPENDENCIAS = {"playwright": "playwright>=1.56", "reportlab": "reportlab>=4.2", "PIL": "pillow>=10", "openpyxl": "openpyxl>=3.1"}
 
 
 def _ejecutar(cmd):

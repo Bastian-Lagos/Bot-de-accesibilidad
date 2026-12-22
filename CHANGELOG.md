@@ -2,6 +2,41 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.3] - 2026-12-18
+
+Lote 3 de los módulos propios: multimedia, tiempo y movimiento. Ya son 41 los criterios evaluados.
+
+### Añadido
+- Multimedia (pauta 1.2): TR-2 (audio o video sin sonido sin alternativa), TR-4 y TR-6 (audiodescripción) y TR-5 (transmisiones en vivo),
+  todos como candidatos a revisión, y TR-3 ampliado (idioma declarado de las pistas de subtítulos, sin abrir el archivo; reproductores de
+  YouTube, Vimeo, Twitch y otros se señalan, porque no se pueden inspeccionar desde fuera).
+- TR-12 (control del audio): audio o video con inicio automático y sonido, sin controles ni botón para pausar o silenciar.
+- TR-22 (tiempo ajustable): temporizadores largos que recargan o cierran la sesión (se registran desde que la página carga), textos de
+  «su sesión expirará», contadores y botones para extender el tiempo.
+- TR-23 (pausar, detener, ocultar): animaciones infinitas, carruseles que cambian solos (se observan unos 5,5 s), videos automáticos, GIF y
+  SVG animados, y búsqueda de botones de pausa en español e inglés. Se ignoran los indicadores de carga y los íconos diminutos.
+- TR-24 (tres destellos): animaciones CSS que alternan color u opacidad a más de 3 Hz (infracción si el área supera ≈ 341×256 px) y
+  candidatos entre los medios animados. El muestreo de fotogramas queda para el modo de revisión profunda.
+- Explicaciones en lenguaje simple y «qué no verifica» para los criterios nuevos; pruebas del lote (`tests/test_lote3.py`).
+- **Revisión manual** (obligatoria, una por sitio, en `revision_manual/`): hoja de cálculo `.xlsx` con los elementos que requieren juicio
+  humano (agrupados y limitados a 15 filas por criterio), lista desplegable de veredictos para dos revisores (solo un apodo, sin datos
+  personales), ubicación descrita y técnica, hoja «Cómo revisar» con el procedimiento y las reglas de cada criterio, hojas técnicas
+  protegidas y explicadas, y un manual en PDF accesible (etiquetado, marcadores, idioma) sobre cómo usarla. Las infracciones con evidencia
+  objetiva siguen en el reporte principal.
+- Categorías de criterios (`categorias_criterios.csv`): A (solo con juicio humano), B (cobertura parcial) y C (automático). El título de cada
+  criterio en los reportes lo indica. Los criterios A no se dan por cumplidos: sin infracción objetiva quedan «pendientes de revisión» y fuera
+  del puntaje, y una revisión posterior solo puede mantener o reducir el puntaje (se verifica con una prueba).
+- La hoja tiene fórmulas que recalculan el puntaje, el esfuerzo y las estrellas al anotar los veredictos, y
+  comando `bot-accesibilidad revisar ARCHIVO.xlsx` que muestra la comparación (p. ej., 68,0 → 62,0), escribe un CSV comparativo y registra la
+  revisión en la base de datos.
+- Esquema de base de datos v5: tablas `revision_sitio` y `revision_veredicto` (migración desde v4 sin tocar datos). Nueva dependencia: `openpyxl`.
+- Datos: `procedimientos_revision.csv` y `herramientas_revision.csv`.
+
+### Cambiado
+- Seguridad: el bot ya no descarga archivos de subtítulos. Ningún módulo hace peticiones propias; solo se cargan las páginas visitadas y lo
+  que ellas piden al cargar. Una prueba automática impide reintroducir descargas.
+- axe-core ya no espera más de 4 s (antes hasta 10 s por archivo) los metadatos de audio y video que no cargan (`AXE_PRECARGA_MS`).
+
 ## [0.1.2] - 2026-12-09
 
 Lote 1 de los módulos propios: teclado y foco.

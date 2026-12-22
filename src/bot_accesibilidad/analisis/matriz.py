@@ -8,7 +8,20 @@ AXE_SHA256 = "b511cd9dec01c76f4b2ad1723b66b6db37d4c2eb4ed199076e1829d9ee7b75e3" 
 AXE_ES_SHA256 = "c25e489d1883af7c83df95a0acebd599c3b841e36eb0224c61bebc6635f11e2b"  # locales/es.json de axe-core 4.10.2
 
 
-def cargar_matriz(ruta):
+ETIQUETAS_CATEGORIA = {"A": "Requiere revisión (ver Manual de revisión)", "B": "Parcial (Se recomienda revisión)", "C": "Automático"}
+
+
+def cargar_categorias(ruta):
+    """{tr_id: A|B|C}. A: solo con juicio humano (el bot no declara que cumple; fuera del puntaje salvo infracciones);
+    B: cobertura automática parcial (puntaje del bot, revisión recomendada); C: automático."""
+    ruta = Path(ruta)
+    if not ruta.is_file():
+        return {}
+    with open(ruta, encoding="utf-8") as fh:
+        return {f["id"]: f["categoria"] for f in csv.DictReader(fh)}
+
+
+def cargar_matriz(ruta, ruta_categorias=None):
     """Devuelve (criterios, sha256). Rechaza matrices incompletas o cuyos puntajes no sumen 100."""
     ruta = Path(ruta)
     if not ruta.exists():
@@ -17,11 +30,13 @@ def cargar_matriz(ruta):
         filas = list(csv.DictReader(fh))
     if len(filas) != 60:
         raise ValueError(f"La matriz debe tener 60 criterios (tiene {len(filas)})")
+    categorias = cargar_categorias(ruta_categorias or ruta.parent / "categorias_criterios.csv")
     for f in filas:
         if not all(f.get(k) for k in ("id", "fuente", "exigencia", "referencia_wcag", "nivel", "via_verificacion")):
             raise ValueError(f"Campos incompletos en {f.get('id')}")
         f["puntaje"], f["esfuerzo"] = float(f["puntaje"]), float(f["esfuerzo"])
         f["wcag"] = f["referencia_wcag"].split()[0]  # "1.4.3 Contraste" -> "1.4.3"
+        f["categoria"] = categorias.get(f["id"], "C")
     for campo in ("puntaje", "esfuerzo"):
         if abs(sum(f[campo] for f in filas) - 100) > 0.05:
             raise ValueError(f"Los valores de '{campo}' no suman 100")
@@ -29,12 +44,26 @@ def cargar_matriz(ruta):
 
 
 def cargar_explicaciones(ruta):
-    """{tr_id: (que_es, por_que_importa, alcance)}: descripciones en lenguaje simple y qué no verifica la evaluación automática."""
+    """{tr_id: (que_es, por_que_importa, alcance, que_verificar)}: descripciones en lenguaje simple, qué no verifica la evaluación
+    automática y, dicho en positivo, qué debe comprobar una persona."""
     ruta = Path(ruta)
     if not ruta.is_file():
         return {}
     with open(ruta, encoding="utf-8") as fh:
-        return {f["id"]: (f["que_es"], f["por_que_importa"], f.get("alcance", "")) for f in csv.DictReader(fh)}
+        return {f["id"]: (f["que_es"], f["por_que_importa"], f.get("alcance", ""), f.get("que_verificar", "")) for f in csv.DictReader(fh)}
+
+
+def cargar_procedimientos(ruta):
+    """{tr_id: {pasos: [..], cumple, no_cumple, no_aplica}} de la guía de revisión manual (los pasos van separados por « | »)."""
+    with open(ruta, encoding="utf-8") as fh:
+        return {f["id"]: {"pasos": [p.strip() for p in f["pasos"].split(" | ")], "cumple": f["cumple"], "no_cumple": f["no_cumple"],
+                          "no_aplica": f["no_aplica"]} for f in csv.DictReader(fh)}
+
+
+def cargar_herramientas(ruta):
+    """[(herramienta, para_que, criterios)] recomendadas al final de la guía de revisión manual."""
+    with open(ruta, encoding="utf-8") as fh:
+        return [(f["herramienta"], f["para_que"], f["criterios"]) for f in csv.DictReader(fh)]
 
 
 def verificar_axe(ruta):

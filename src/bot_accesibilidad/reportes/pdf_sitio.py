@@ -5,10 +5,12 @@ from reportlab.lib.units import cm
 from reportlab.platypus import Image, PageBreak, Spacer
 
 from bot_accesibilidad.reportes.componentes import (ALCANCE, AVISO_SUBJETIVO, Marcador, Plantilla, celda_multilinea,
-                                                      alcance, estrellas_imagen, explicacion, p, referencias, tabla)
+                                                      alcance, estrellas_imagen, explicacion, p, referencias, tabla, titulo_criterio)
 
 GRUPOS_EXCLUSION = [
     ("no_aplicable", "No aplicables (las páginas evaluadas no tienen elementos a los que el criterio aplique)"),
+    ("pendiente_revision", "Pendientes de revisión humana: el bot no puede declarar que cumplen, por lo que no cuentan en el puntaje hasta tener "
+                           "un veredicto (ver Manual de revisión)"),
     ("sin_cobertura", "Sin evaluación automática disponible en esta versión del bot (requieren módulo propio o revisión manual)"),
     ("no_evaluable", "No evaluables (la evaluación falló en las páginas analizadas)"),
 ]
@@ -60,7 +62,7 @@ def _donde(h):
 
 def _revision(m, i):
     """Bloque de un criterio sujeto a revisión: qué no verifica el bot y los elementos concretos que conviene mirar."""
-    el = [p(f"{m['id']} · WCAG {m['referencia_wcag']} ({m['nivel']})", "Heading4"),
+    el = [p(titulo_criterio(m), "Heading4"),
           p(f"Qué no verifica la evaluación automática: {alcance(m['id'])}", "Pequena"), referencias(m)]
     if i["por_revisar"]:
         filas = [["Página", "Dónde está", "Elemento (HTML)"]] + [
@@ -74,9 +76,11 @@ def _revision(m, i):
 
 
 def _criterio(m, i, S):
-    el = [p(f"{m['id']} · WCAG {m['referencia_wcag']} ({m['nivel']})", "Heading4"), p(m["exigencia"]),
+    el = [p(titulo_criterio(m), "Heading4"), p(m["exigencia"]),
           *([explicacion(m["id"])] if explicacion(m["id"]) else []),
-          p(f"Cumplimiento: {100 * i['f']:.0f} % ({i['A']} de {i['N']} páginas sin infracción). Hallazgos: {i['fallos']}. "
+          p((f"Cumplimiento: {100 * i['f']:.0f} % ({i['A']} de {i['N']} páginas sin infracción). " if i["categoria"] != "A" else
+             f"Criterio de revisión humana: cuenta solo en las {i['N']} página(s) con infracción detectada; el resto está pendiente de revisión. ")
+            + f"Hallazgos: {i['fallos']}. "
             f"Vía: {m['via_verificacion']}." + (" [Sujeto a revisión]" if i["sujeto"] else ""), "Pequena"),
           referencias(m)]
     filas = [["Página", "Dónde está", "Elemento (HTML)"]] + [
@@ -121,7 +125,7 @@ def elementos_sitio(S, matriz, version, fecha, anidado=False):
     # --- Criterios sujetos a revisión
     el += [PageBreak(), Marcador(f"{S.sid}_revision", "Criterios sujetos a revisión", nivel), p("Criterios sujetos a revisión", "Heading2"),
            p(AVISO_SUBJETIVO)]
-    por_revisar = [m for m in matriz if S.info[m["id"]]["sujeto"] and "f" in S.info[m["id"]]]
+    por_revisar = [m for m in matriz if S.info[m["id"]]["sujeto"] and ("f" in S.info[m["id"]] or S.info[m["id"]]["pendiente"])]
     if not por_revisar:
         el.append(p("Ningún criterio evaluado requiere revisión manual."))
     for m in por_revisar:

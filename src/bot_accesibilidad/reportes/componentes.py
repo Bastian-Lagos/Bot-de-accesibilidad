@@ -67,6 +67,11 @@ def explicacion(tr_id):
     return Paragraph(f"<b>En palabras simples:</b> {escape(e[0])}<br/><b>Por qué importa:</b> {escape(e[1])}", EST["Pequena"])
 
 
+def titulo_criterio(m):
+    """«TR-1 · WCAG 1.1.1 Contenido no textual (A) · Automático»: el cierre indica cuánto cubre la evaluación automática."""
+    return f"{m['id']} · WCAG {m['referencia_wcag']} ({m['nivel']}) · {matriz_mod.ETIQUETAS_CATEGORIA[m.get('categoria', 'C')]}"
+
+
 def alcance(tr_id):
     """Qué no verifica la evaluación automática del criterio (texto de la columna «alcance»)."""
     e = explicaciones().get(tr_id)

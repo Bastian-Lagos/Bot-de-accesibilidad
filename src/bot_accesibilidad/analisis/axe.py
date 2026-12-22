@@ -25,11 +25,12 @@ JS_ANIMACIONES = """async () => {
   await Promise.race([Promise.all(fin), new Promise(r => setTimeout(r, 3000))]);
 }"""
 
-JS_AXE = """async (tags) => {
-  const r = await axe.run(document, {runOnly: {type: 'tag', values: tags},
+JS_AXE = """async ([tags, PRECARGA_MS]) => {
+  // preload.timeout: axe espera los metadatos de cada <audio>/<video> (hasta 10 s si el archivo no carga); se acota para no frenar la página
+  const r = await axe.run(document, {runOnly: {type: 'tag', values: tags}, preload: {assets: ['cssom', 'media'], timeout: PRECARGA_MS},
     resultTypes: ['violations', 'incomplete', 'passes', 'inapplicable']});
   // Reglas obsoletas (duplicate-id, para el criterio 4.1.1): solo corren si se piden por nombre
-  const o = await axe.run(document, {runOnly: {type: 'rule', values: ['duplicate-id', 'duplicate-id-active']},
+  const o = await axe.run(document, {runOnly: {type: 'rule', values: ['duplicate-id', 'duplicate-id-active']}, preload: false,
     resultTypes: ['violations', 'passes', 'inapplicable']});
   const f = (a, n) => a.map(x => ({id: x.id, tags: x.tags, help: x.help, url: x.helpUrl, impact: x.impact,
     nodes: x.nodes.slice(0, n).map(k => ({sel: k.target.join(' '), html: k.html, fix: k.failureSummary}))}));
@@ -59,7 +60,7 @@ def ejecutar_axe(page, axe_js, axe_es=None):
             page.evaluate(axe_js)  # evaluate no está sujeto a la CSP de la página (add_script_tag sí lo está)
             if axe_es:
                 page.evaluate("(l) => axe.configure({locale: l})", axe_es)  # descripciones en español
-            return page.evaluate(JS_AXE, AXE_TAGS), errores
+            return page.evaluate(JS_AXE, [AXE_TAGS, config.AXE_PRECARGA_MS]), errores
         except Exception as e:
             msg = f"axe-core falló en {page.url} (intento {intento}): {str(e).splitlines()[0][:200]}"
             log.warning("  " + msg)

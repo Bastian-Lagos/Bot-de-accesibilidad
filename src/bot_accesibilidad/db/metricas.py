@@ -43,7 +43,7 @@ def _fila_sitio(con, S, matriz, limitador):
         "criterios_evaluados": sum(1 for m in matriz if "f" in S.info.get(m["id"], {})),
         "criterios_no_aplicables": motivos.get("no_aplicable", 0), "criterios_sin_cobertura": motivos.get("sin_cobertura", 0),
         "criterios_no_evaluables": motivos.get("no_evaluable", 0),
-        "criterios_sujetos_revision": sum(1 for i in S.info.values() if i.get("sujeto") and "f" in i),
+        "criterios_sujetos_revision": sum(1 for i in S.info.values() if i.get("sujeto") and ("f" in i or i.get("pendiente"))),
         "errores_analisis": S.errores_analisis, "capturas_intentadas": capt.intentos if capt else 0,
         "capturas_exitosas": capt.exitos if capt else 0}
 

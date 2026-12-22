@@ -100,12 +100,20 @@ def construir_parser():
     ev.add_argument("--crear-bd", action="store_true",
                     help="autoriza crear o actualizar la base de datos sin preguntar (necesario sin terminal interactivo)")
     ev.add_argument("--salida", default="salida")
+    rv = sub.add_parser("revisar", help="lee una hoja de revisión manual llena, recalcula el puntaje y registra la comparación")
+    rv.add_argument("archivo", help="hoja de cálculo (.xlsx) generada en la carpeta revision_manual")
+    rv.add_argument("--bd", help="base de datos de la ejecución (por defecto se busca resultados.sqlite junto a las carpetas de reportes)")
+    rv.add_argument("--salida", help="carpeta del archivo comparativo (por defecto, la del archivo de entrada)")
+    rv.add_argument("--crear-bd", action="store_true", help="autoriza actualizar la estructura de la base de datos si hace falta")
     return ap
 
 
 def main(argv=None):
     from bot_accesibilidad.ejecucion import ejecutar
     a = construir_parser().parse_args(argv)  # argparse devuelve código 2 ante parámetros inválidos
+    if a.cmd == "revisar":
+        from bot_accesibilidad.reportes.revision.comando import ejecutar as revisar
+        return revisar(a)
     try:
         return ejecutar(a, Interaccion(a))
     except ErrorParametro as e:

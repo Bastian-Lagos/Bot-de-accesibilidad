@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 
 from bot_accesibilidad.db import conexion
-from bot_accesibilidad.db.esquema import ESQUEMA
+from bot_accesibilidad.db.esquema import ESQUEMA, VERSION_ESQUEMA
 
 
 def test_base_inexistente_pide_permiso_y_se_crea(tmp_path):
@@ -64,19 +64,30 @@ def test_la_migracion_es_idempotente_si_la_columna_ya_existe(tmp_path):
     ruta = tmp_path / "bd.sqlite"
     _base_antigua(ruta, 3, ESQUEMA)  # v3 que ya tiene `detalle`
     con = conexion.preparar(ruta, lambda msg: True)
-    assert conexion.verificar(ruta)[0] == "ok" and con.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert conexion.verificar(ruta)[0] == "ok" and con.execute("PRAGMA user_version").fetchone()[0] == VERSION_ESQUEMA
 
 
 def test_columna_opcional_faltante_se_repara_con_permiso_y_obligatoria_no(tmp_path):
     ruta = tmp_path / "a.sqlite"
-    _base_antigua(ruta, 4, ESQUEMA.replace(", detalle TEXT", ""))
+    _base_antigua(ruta, VERSION_ESQUEMA, ESQUEMA.replace(", detalle TEXT", ""))
     assert conexion.verificar(ruta)[0] == "incompleta"
     assert "detalle" in _columnas_hallazgo(conexion.preparar(ruta, lambda msg: True))
     ruta2 = tmp_path / "b.sqlite"
     con = sqlite3.connect(ruta2)  # sin la columna obligatoria hash_matriz (y sin filas)
     con.executescript(ESQUEMA.replace("hash_matriz TEXT NOT NULL", "otra TEXT"))
-    con.execute("PRAGMA user_version=4")
+    con.execute(f"PRAGMA user_version={VERSION_ESQUEMA}")
     con.commit()
     con.close()
     estado, detalle = conexion.verificar(ruta2)
     assert estado == "danada" and "ejecucion.hash_matriz" in detalle
+
+
+def test_migracion_desde_la_version_4_agrega_las_tablas_de_revision(tmp_path):
+    """La v4 distribuida no tenía las tablas de la revisión manual: se agregan sin tocar los datos existentes."""
+    ruta = tmp_path / "bd.sqlite"
+    _base_antigua(ruta, 4, ESQUEMA.split("CREATE TABLE IF NOT EXISTS revision_sitio")[0])
+    assert conexion.verificar(ruta)[0] == "migrar"
+    con = conexion.preparar(ruta, lambda msg: True)
+    tablas = {t for (t,) in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"revision_sitio", "revision_veredicto"} <= tablas
+    assert con.execute("SELECT COUNT(*) FROM ejecucion").fetchone()[0] == 1 and conexion.verificar(ruta)[0] == "ok"

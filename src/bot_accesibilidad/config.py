@@ -15,6 +15,9 @@ RUTA_MATRIZ = DATOS / "matriz_trazabilidad.csv"
 RUTA_AXE = DATOS / "axe.min.js"
 RUTA_AXE_ES = DATOS / "axe_es.json"
 RUTA_EXPLICACIONES = DATOS / "explicaciones_criterios.csv"  # descripciones para no expertos
+RUTA_CATEGORIAS = DATOS / "categorias_criterios.csv"  # A: solo juicio humano, B: parcial, C: automático
+RUTA_PROCEDIMIENTOS = DATOS / "procedimientos_revision.csv"  # cómo revisar a mano cada criterio
+RUTA_HERRAMIENTAS = DATOS / "herramientas_revision.csv"  # herramientas opcionales para la revisión manual
 RECURSOS = DATOS / "recursos"
 AXE_VERSION = "4.10.2"
 
@@ -43,6 +46,9 @@ FOCO_GROSOR_MIN_PX, FOCO_CONTRASTE_MIN = 2, 3.0  # TR-31: grosor y contraste mí
 # --- tiempo por página
 TIEMPO_AVISO_PAGINA = 60  # segundos de análisis tras los cuales se ofrece saltar la página
 TIEMPO_MAX_PAGINA = 300  # segundos tras los cuales se omiten solos los criterios pendientes
+
+AXE_PRECARGA_MS = 4000  # tope de espera de axe-core por los metadatos de audio y video (por defecto 10 000)
+ESPERA_MOVIMIENTO_MS = 5500  # TR-23: tiempo que se observa un carrusel para saber si cambia solo (WCAG habla de más de 5 s)
 
 # --- preferencias (.env)
 RECORDATORIO_METRICAS_CADA = 10

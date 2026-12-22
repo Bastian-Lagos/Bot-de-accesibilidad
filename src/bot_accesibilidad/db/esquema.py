@@ -1,11 +1,12 @@
 """Definición del esquema SQLite y sus migraciones."""
-VERSION_ESQUEMA = 4
+VERSION_ESQUEMA = 5
 # Un esquema ya distribuido NUNCA se modifica: se sube de versión y se agrega aquí su migración.
 # versión de origen -> columnas (tabla, columna, tipo) que se agregan para pasar a la siguiente. Las tablas nuevas las crea ESQUEMA.
 MIGRACIONES = {
     1: [("hallazgo", "ayuda_url", "TEXT"), ("hallazgo", "como_corregir", "TEXT")],
     2: [("hallazgo", "ubicacion", "TEXT")],
     3: [("hallazgo", "detalle", "TEXT")],
+    4: [],  # la versión 5 solo agrega tablas (revision_sitio y revision_veredicto), que crea ESQUEMA
 }
 
 ESQUEMA = """
@@ -44,4 +45,10 @@ CREATE TABLE IF NOT EXISTS metrica_sitio(id INTEGER PRIMARY KEY, ejecucion_id IN
   capturas_intentadas INTEGER, capturas_exitosas INTEGER);
 CREATE TABLE IF NOT EXISTS incidencia(id INTEGER PRIMARY KEY, ejecucion_id INTEGER NOT NULL REFERENCES ejecucion(id),
   sitio TEXT, url TEXT, tipo TEXT NOT NULL, detalle TEXT, fecha TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS revision_sitio(id INTEGER PRIMARY KEY, sitio_ejecucion_id INTEGER NOT NULL REFERENCES sitio_ejecucion(id),
+  fecha TEXT NOT NULL, archivo TEXT, revisor1 TEXT, revisor2 TEXT, items INTEGER NOT NULL, revisados INTEGER NOT NULL,
+  desacuerdos INTEGER NOT NULL, puntaje_original REAL, puntaje_revisado REAL, esfuerzo_original REAL, esfuerzo_revisado REAL,
+  estrellas_originales REAL, estrellas_revisadas REAL);
+CREATE TABLE IF NOT EXISTS revision_veredicto(id INTEGER PRIMARY KEY, revision_sitio_id INTEGER NOT NULL REFERENCES revision_sitio(id),
+  item TEXT NOT NULL, tr_id TEXT NOT NULL, veredicto1 TEXT, observaciones1 TEXT, veredicto2 TEXT, observaciones2 TEXT, veredicto_final TEXT);
 """

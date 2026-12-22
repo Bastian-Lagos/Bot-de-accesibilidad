@@ -112,6 +112,8 @@ def ejecutar(a, ui):
     dir_rep, rutas = salida / dir_rel, []
     try:
         rutas = _generar_reportes(tipo, resultados, matriz, dir_rep, fecha)
+        from bot_accesibilidad.reportes.revision.generar import generar as generar_revision  # guía de revisión manual (obligatoria)
+        rutas += generar_revision(resultados, matriz, dir_rep, fecha)
         if con_metricas:
             filas = metricas.registrar(con, repo.eid, resultados, matriz, limitador, duracion, config.VERSION)
             dir_rep.mkdir(parents=True, exist_ok=True)
