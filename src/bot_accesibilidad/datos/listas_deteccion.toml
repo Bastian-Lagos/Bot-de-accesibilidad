@@ -1,0 +1,328 @@
+# Listas de detección del bot: qué palabras y patrones busca en el HTML.
+# Guía completa: docs/listas_deteccion.md
+#
+# Cada [[regla]] dice: «la lista `id` se aplica en `ambito` y detecta estos `valores`».
+#   id        nombre de la lista; varias reglas con el mismo id se suman
+#   tr        criterios que usan la lista (solo informativo)
+#   ambito    "*" (todo) o dónde vale: dominio, sección, página, lista de ellos o @grupo (ver la guía)
+#   tipo      "frase" (texto contenido), "palabra" (palabra completa) o "regex" (expresión regular)
+#   valores   lo que se busca, sin tildes (coincide con y sin ellas, y sin distinguir mayúsculas)
+#   accion    "agregar" (por defecto) o "excluir" (quita esos valores en ese ámbito)
+#   etiqueta  solo para proveedores_video: nombre que se muestra en el reporte
+#   nota      para qué sirve la regla (informativo)
+
+[[regla]]
+id = "alternativa_texto"
+tr = ["TR-2", "TR-4", "TR-6"]
+ambito = "*"
+tipo = "frase"
+nota = 'Texto (en el entorno del audio o video) que indica que existe una alternativa en texto.'
+valores = [
+  'transcrip',
+  'texto alternativo',
+  'version texto',
+  'version en texto',
+  'descripcion texto',
+  'descripcion en texto',
+  'resumen en texto',
+  'lengua de senas',
+  'subtitulo descargable',
+  'subtitulos descargable',
+  'subtitulos descargables',
+]
+
+[[regla]]
+id = "audiodescripcion"
+tr = ["TR-4", "TR-6"]
+ambito = "*"
+tipo = "frase"
+nota = 'Texto que indica que existe una versión con audiodescripción.'
+valores = [
+  'audiodescrip',
+  'audio descrip',
+  'descripcion de audio',
+  'audio description',
+  'audio-described',
+]
+
+[[regla]]
+id = "en_vivo"
+tr = ["TR-5"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Texto que indica una transmisión en vivo.'
+valores = [
+  'en vivo',
+  'en directo',
+  'transmision en vivo',
+  'live stream',
+  'livestream',
+  'streaming en vivo',
+  'live',
+]
+
+[[regla]]
+id = "repeticion_en_vivo"
+tr = ["TR-5"]
+ambito = "*"
+tipo = "frase"
+nota = 'Si aparece junto a «en vivo», se interpreta como una grabación o repetición y no se marca como transmisión en vivo.'
+valores = [
+  'grabaci',
+  'reemisi',
+  'repetici',
+  'rebroadcast',
+]
+
+[[regla]]
+id = "enlace_vivo_texto"
+tr = ["TR-5"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Texto de un enlace que lleva a una transmisión en vivo.'
+valores = [
+  'en vivo',
+  'en directo',
+  'transmision en vivo',
+  'live',
+]
+
+[[regla]]
+id = "enlace_vivo_direccion"
+tr = ["TR-5"]
+ambito = "*"
+tipo = "frase"
+nota = 'Dirección a la que debe llevar el enlace para considerarlo una transmisión en vivo.'
+valores = [
+  'youtube.com',
+  'youtu.be',
+  'twitch.tv',
+  'facebook.com',
+  'vimeo.com',
+  'zoom.us',
+  '/vivo',
+  '/live',
+  '/directo',
+]
+
+[[regla]]
+id = "direccion_vivo_reproductor"
+tr = ["TR-5"]
+ambito = "*"
+tipo = "frase"
+nota = 'Partes de la dirección de un reproductor de terceros que indican transmisión en vivo.'
+valores = [
+  '/live',
+  'live_stream',
+  'livestream',
+  '?live=1',
+  '&live=1',
+]
+
+[[regla]]
+id = "proveedores_video"
+tr = ["TR-3", "TR-5", "TR-12"]
+ambito = "*"
+tipo = "frase"
+etiqueta = "YouTube"
+nota = 'Reproductores de terceros (iframe): el bot no puede ver su interior. La etiqueta es el nombre que se muestra en el reporte.'
+valores = [
+  'youtube.com/embed',
+  'youtube-nocookie.com/embed',
+  'youtube.com/live',
+  'youtu.be/',
+]
+
+[[regla]]
+id = "proveedores_video"
+tr = ["TR-3", "TR-5", "TR-12"]
+ambito = "*"
+tipo = "frase"
+etiqueta = "Vimeo"
+valores = ['player.vimeo.com']
+
+[[regla]]
+id = "proveedores_video"
+tr = ["TR-3", "TR-5", "TR-12"]
+ambito = "*"
+tipo = "frase"
+etiqueta = "Twitch"
+valores = [
+  'player.twitch.tv',
+  'twitch.tv/embed',
+]
+
+[[regla]]
+id = "proveedores_video"
+tr = ["TR-3", "TR-5", "TR-12"]
+ambito = "*"
+tipo = "frase"
+etiqueta = "Facebook"
+valores = ['facebook.com/plugins/video']
+
+[[regla]]
+id = "proveedores_video"
+tr = ["TR-3", "TR-5", "TR-12"]
+ambito = "*"
+tipo = "frase"
+etiqueta = "Dailymotion"
+valores = ['dailymotion.com/embed']
+
+[[regla]]
+id = "proveedores_video"
+tr = ["TR-3", "TR-5", "TR-12"]
+ambito = "*"
+tipo = "frase"
+etiqueta = "Wistia"
+valores = [
+  'wistia.com',
+  'wistia.net',
+  'fast.wistia',
+]
+
+[[regla]]
+id = "control_audio"
+tr = ["TR-12"]
+ambito = "*"
+tipo = "frase"
+nota = 'Texto o nombre de un botón que controla el audio (pausar, silenciar, volumen).'
+valores = [
+  'paus',
+  'deten',
+  'silenci',
+  'mute',
+  'volumen',
+  'volume',
+  'stop',
+  'apagar sonido',
+  'sin sonido',
+]
+
+[[regla]]
+id = "extender_tiempo"
+tr = ["TR-22"]
+ambito = "*"
+tipo = "frase"
+nota = 'Texto de un botón que permite extender el tiempo o la sesión.'
+valores = [
+  'extender',
+  'prolongar',
+  'ampliar tiempo',
+  'ampliar el tiempo',
+  'continuar sesi',
+  'continuar la sesi',
+  'mantener sesi',
+  'mantener la sesi',
+  'seguir conectad',
+  'renovar sesi',
+  'mas tiempo',
+  'desactivar temporizador',
+  'desactivar el temporizador',
+  'extend',
+  'more time',
+  'continue session',
+  'stay signed',
+  'stay logged',
+  'keep me signed',
+  'keep me logged',
+  'turn off timer',
+  'turn off the timer',
+  'turn off time limit',
+  'turn off the time limit',
+]
+
+[[regla]]
+id = "texto_limite_tiempo"
+tr = ["TR-22"]
+ambito = "*"
+tipo = "regex"
+nota = 'Textos que anuncian un límite de tiempo (sesión que expira, cuenta regresiva). Se escriben sin tildes; coinciden con y sin ellas.'
+valores = [
+  '(su sesion|la sesion|su tiempo)[^.]{0,50}(expira|expirara|caduca|finalizara|se cerrara)',
+  'tiempo (restante|limite|para completar)',
+  'le quedan? \d+ ?(min|seg|hora)',
+  'cuenta regresiva',
+  'temporizador',
+  'session (will )?(expire|time ?out)',
+  'time (remaining|limit|left)',
+  'countdown',
+]
+
+[[regla]]
+id = "codigo_sesion"
+tr = ["TR-22"]
+ambito = "*"
+tipo = "regex"
+nota = 'Palabras del código de un temporizador que indican que recarga la página, redirige o cierra la sesión.'
+valores = [
+  'location',
+  'reload',
+  'logout',
+  'signout',
+  'sign.?out',
+  'cerrar.?sesi',
+  'expir',
+  'session',
+  'timeout',
+  'redirect',
+  'href',
+]
+
+[[regla]]
+id = "pausar_animacion"
+tr = ["TR-23"]
+ambito = "*"
+tipo = "frase"
+nota = 'Texto o nombre de un botón que pausa, detiene u oculta un movimiento.'
+valores = [
+  'paus',
+  'deten',
+  'parar',
+  'ocultar',
+  'reanudar',
+  'reproducir',
+  'continuar animaci',
+  'detener animaci',
+  'stop',
+  'pause',
+  'resume',
+  'play',
+  'hide',
+  'freeze',
+  'animaci',
+]
+
+[[regla]]
+id = "indicador_carga"
+tr = ["TR-23"]
+ambito = "*"
+tipo = "frase"
+nota = 'Nombres de clases o identificadores de indicadores de carga, que no se consideran movimiento a pausar.'
+valores = [
+  'spin',
+  'loader',
+  'loading',
+  'skeleton',
+  'progress',
+  'ripple',
+  'shimmer',
+  'throbber',
+  'busy',
+  'indicator',
+]
+
+[[regla]]
+id = "codigo_navegacion"
+tr = ["TR-39"]
+ambito = "*"
+tipo = "regex"
+nota = 'Palabras del código de un campo que indican que, al cambiar su valor, la página navega, abre una ventana o envía el formulario.'
+valores = [
+  'location',
+  '\.href',
+  'submit\(',
+  'window\.open',
+  'navigate',
+  'assign\(',
+  'replace\(',
+]

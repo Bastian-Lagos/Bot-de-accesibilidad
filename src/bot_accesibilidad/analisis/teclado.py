@@ -99,6 +99,7 @@ def recorrer(page, ctx):
             t0, n_eventos = time.monotonic(), len(prot.eventos)
             page.keyboard.press("Tab")
             info = page.evaluate(JS_PARADA)
+            prot.recoger()
             for tipo, detalle in prot.eventos[n_eventos:]:  # lo que la página intentó hacer al recibir el foco
                 rec.cambios.append((info["sel"] if info else (previa or "página"), tipo, detalle))
             if info is None:  # el foco no está en ningún elemento: salió del contenido (o aún no entró)

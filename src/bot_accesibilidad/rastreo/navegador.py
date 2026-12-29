@@ -10,6 +10,7 @@ from bot_accesibilidad.analisis.contexto import Contexto
 from bot_accesibilidad.analisis.vigilante import Vigilante
 from bot_accesibilidad.capturas.capturador import Capturador
 from bot_accesibilidad.modelos import PaginaEvaluada, Sitio
+from bot_accesibilidad.rastreo import lanzador
 from bot_accesibilidad.rastreo.alcance import clasificar, host, normalizar, patron_url, sin_www, url_valida
 from bot_accesibilidad.rastreo.robots import ReglasRobots, leer_robots
 
@@ -42,6 +43,10 @@ class Rastreador:
             if clasificar(h, S.principales, S.base) == "externo":
                 S.redir_ext = h
                 return route.abort()
+        # Una página pública no puede hacer que el bot consulte este equipo ni la red local (SSRF); si la base es local (pruebas), se permite.
+        if lanzador.es_red_local(rq.url) and not lanzador.es_red_local(f"https://{S.base}"):
+            S.bloqueos_red_local = getattr(S, "bloqueos_red_local", 0) + 1
+            return route.abort()
         route.continue_()
 
     # ------------------------------------------------------------------ una página
@@ -63,7 +68,8 @@ class Rastreador:
             if intento:
                 S.reintentos += 1
             self.limitador.esperar(S.base, delay)
-            ctx = self.browser.new_context(user_agent=config.UA, viewport={"width": 1280, "height": 720}, accept_downloads=False)
+            ctx = self.browser.new_context(user_agent=config.UA, viewport={"width": 1280, "height": 720}, **lanzador.OPCIONES_CONTEXTO)
+            ctx.add_init_script(lanzador.SCRIPT_SIN_WEBRTC)
             escuchas.instalar(ctx)  # registra los escuchas de eventos de la página (clic, teclado, cambios)
             hosts, S.redir_ext = set(), None
             try:
@@ -144,7 +150,8 @@ class Rastreador:
                             S.overlay = prov
                 vigilante = Vigilante()
                 vigilante.iniciar(final)
-                contexto = Contexto(page, vigilante, interaccion=not getattr(self.a, "sin_interaccion", False))
+                contexto = Contexto(page, vigilante, interaccion=not getattr(self.a, "sin_interaccion", False),
+                                     listas=getattr(self.a, "listas_cargadas", None))
                 try:
                     res, errores = consolidacion.analizar_pagina(page, self.matriz, self.axe_js, self.axe_es, S.capt, contexto)
                 finally:

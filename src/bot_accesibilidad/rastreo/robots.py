@@ -4,6 +4,7 @@ import time
 from urllib.robotparser import RobotFileParser
 
 from bot_accesibilidad import config
+from bot_accesibilidad.rastreo import lanzador
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ def leer_robots(browser, netloc, esquema, clave, limitador):
     detalle = "sin respuesta"
     for intento in range(config.REINTENTOS + 1):
         limitador.esperar(clave, config.RETARDO_MIN)
-        ctx = browser.new_context(user_agent=config.UA, accept_downloads=False)
+        ctx = browser.new_context(user_agent=config.UA, **lanzador.OPCIONES_CONTEXTO)
         try:
             resp = ctx.new_page().goto(f"{esquema}://{netloc}/robots.txt", wait_until="domcontentloaded", timeout=config.TIMEOUT_NAV)
             c = resp.status

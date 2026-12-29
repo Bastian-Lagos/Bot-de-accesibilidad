@@ -131,6 +131,11 @@ El comando muestra el puntaje, el esfuerzo y las estrellas antes y después, esc
 los elementos sin veredicto no cambian el puntaje. Las infracciones con evidencia objetiva siguen en el reporte principal; la hoja de revisión contiene
 solo lo que requiere juicio humano (y una fila general por criterio cuando el bot no puede decidir por sí solo).
 
+### Listas de detección
+Las palabras y patrones que el bot busca en el HTML (por ejemplo, textos de botones para pausar o extender el tiempo) están en
+`src/bot_accesibilidad/datos/listas_deteccion.toml` y se pueden ajustar globalmente o por página, sección o dominio con un archivo `listas_personalizadas.toml`
+(o `--listas ARCHIVO`). Ver [docs/listas_deteccion.md](docs/listas_deteccion.md).
+
 ### Categorías de los criterios
 Cada criterio del reporte indica al final de su título cuánto cubre la evaluación automática (se define en `datos/categorias_criterios.csv`):
 
@@ -184,6 +189,7 @@ Contacto y procedimiento para solicitar la exclusión de un sitio: *(completar a
 | SQLite | Almacenamiento de resultados | incluida en Python | Dominio público | [sqlite.org](https://www.sqlite.org/) |
 | ReportLab | Generación de reportes PDF | ≥ 4.2 | BSD | [reportlab.com](https://www.reportlab.com/opensource/) |
 | Pillow | Verificación de las capturas | ≥ 10 | MIT-CMU (HPND) | [python-pillow.org](https://python-pillow.org/) |
+| tomli | Lectura de las listas en Python 3.10 (desde 3.11 viene incluido) | ≥ 2 | MIT | [github.com/hukkin/tomli](https://github.com/hukkin/tomli) |
 | openpyxl | Hoja de cálculo de la revisión manual | ≥ 3.1 | MIT | [openpyxl.readthedocs.io](https://openpyxl.readthedocs.io/) |
 | pytest | Pruebas automatizadas | ≥ 8 | MIT | [pytest.org](https://pytest.org/) |
 | WCAG 2.2 | Pautas de accesibilidad de referencia | 2.2 | W3C | [w3.org/TR/WCAG22](https://www.w3.org/TR/WCAG22/) |

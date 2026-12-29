@@ -99,6 +99,7 @@ def construir_parser():
                     help="no simula teclado ni puntero en las páginas (más rápido); los criterios que lo requieren quedan no evaluables")
     ev.add_argument("--crear-bd", action="store_true",
                     help="autoriza crear o actualizar la base de datos sin preguntar (necesario sin terminal interactivo)")
+    ev.add_argument("--listas", help="archivo TOML con listas de detección propias (por defecto, listas_personalizadas.toml si existe); ver docs/listas_deteccion.md")
     ev.add_argument("--salida", default="salida")
     rv = sub.add_parser("revisar", help="lee una hoja de revisión manual llena, recalcula el puntaje y registra la comparación")
     rv.add_argument("archivo", help="hoja de cálculo (.xlsx) generada en la carpeta revision_manual")

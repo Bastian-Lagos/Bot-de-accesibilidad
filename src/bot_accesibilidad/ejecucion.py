@@ -5,7 +5,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from bot_accesibilidad.analisis import listas as listas_mod
 from bot_accesibilidad import config, entradas
+from bot_accesibilidad.rastreo import lanzador
 from bot_accesibilidad.analisis import matriz as matriz_mod
 from bot_accesibilidad.db import conexion, metricas
 from bot_accesibilidad.db.repositorio import Repositorio
@@ -65,7 +67,13 @@ def ejecutar(a, ui):
         matriz, hash_m = matriz_mod.cargar_matriz(config.RUTA_MATRIZ)
         axe_js = config.RUTA_AXE.read_text(encoding="utf-8")
         axe_es = json.loads(config.RUTA_AXE_ES.read_text(encoding="utf-8"))
-    except (ValueError, OSError) as e:
+        propias = Path(getattr(a, "listas", None) or config.LISTAS_PERSONALIZADAS)
+        a.listas_cargadas = listas_mod.cargar(config.RUTA_LISTAS, propias)
+        if propias.is_file():
+            log.info(f"Listas de detección propias en uso: {propias}")
+        elif getattr(a, "listas", None):
+            raise ValueError(f"No existe el archivo de listas indicado: {propias}")
+    except (ValueError, OSError, listas_mod.ErrorListas) as e:
         log.error(str(e))
         return 1
     repo = Repositorio(con)
@@ -74,7 +82,7 @@ def ejecutar(a, ui):
     try:
         from playwright.sync_api import sync_playwright
         pw = sync_playwright().start()
-        browser = pw.chromium.launch(headless=True)
+        browser = lanzador.lanzar(pw)
     except Exception as e:
         log.error(f"No se pudo iniciar el navegador ({e}). Ejecute: python -m playwright install chromium")
         return 1

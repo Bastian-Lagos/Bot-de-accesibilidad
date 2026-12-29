@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.4] - 2026-12-28
+
+### Agregado
+- Listas de detección externas (`datos/listas_deteccion.toml`): las palabras y patrones que antes estaban dentro del código (alternativas en
+  texto y audiodescripción de TR-2/4/6, transmisiones en vivo y reproductores de terceros de TR-5, controles de audio de TR-12, extensión
+  de tiempo, textos y código de temporizadores de TR-22, pausa de animaciones e indicadores de carga de TR-23 y código de navegación
+  de TR-39) pasan a un archivo editable que además sirve de documentación (`docs/listas_deteccion.md`). Cada regla agrupa varios valores
+  e indica su ámbito, su tipo y los criterios que la usan; admite comentarios.
+- Ajuste sin programar: `listas_personalizadas.toml` (o `--listas ARCHIVO`) agrega o excluye valores globalmente o dentro de un ámbito: una
+  página, una lista de páginas, una sección con comodín, un dominio, solo sus subdominios, varios dominios, grupos con nombre (`@grupo`),
+  expresiones regulares y exclusiones (`!`). Los errores del archivo indican la regla que falla.
+- Las coincidencias (`frase`, `palabra` y `regex`) no distinguen mayúsculas ni tildes: los valores se escriben sin tilde.
+- Nueva dependencia solo en Python 3.10: `tomli` (desde Python 3.11 la lectura de TOML viene incluida).
+
+### Seguridad
+- `window.open` no abre nada durante la interacción: se registra el intento, lo que además elimina una prueba intermitente de TR-39.
+- Todo el navegador se lanza desde `rastreo/lanzador.py`: se desactivan los servicios de fondo de Chromium (actualización de componentes, sincronización, descubrimiento de dispositivos, telemetría) que pueden provocar avisos del firewall, WebRTC no abre sockets UDP ni expone direcciones locales, y los contextos no tienen permisos ni service workers.
+- Una página pública ya no puede hacer que el bot pida recursos a `localhost` ni a la red local (protección contra SSRF); solo se permite si el propio sitio evaluado es local (pruebas).
+
+### Cambiado
+- La búsqueda de TR-39 («código de navegación») ahora no distingue mayúsculas, como el resto de las listas.
+- Una prueba automática impide volver a escribir palabras clave dentro del código y comprueba que toda lista esté documentada.
+
 ## [0.1.3] - 2026-12-18
 
 Lote 3 de los módulos propios: multimedia, tiempo y movimiento. Ya son 41 los criterios evaluados.

@@ -28,7 +28,8 @@ def navegador():
     playwright = pytest.importorskip("playwright.sync_api")
     pw = playwright.sync_playwright().start()
     try:
-        b = pw.chromium.launch()
+        from bot_accesibilidad.rastreo import lanzador
+        b = lanzador.lanzar(pw)
     except Exception:
         pw.stop()
         pytest.skip("Chromium no está instalado (python -m playwright install chromium)")

@@ -3,6 +3,7 @@ from html import escape
 from pathlib import Path
 
 from bot_accesibilidad import config
+from bot_accesibilidad.rastreo import lanzador
 from bot_accesibilidad.analisis import matriz as matriz_mod
 
 CSS = """
@@ -136,7 +137,7 @@ def escribir_pdfs(trabajos):
 def _escribir(trabajos):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
-        nav = pw.chromium.launch()
+        nav = lanzador.lanzar(pw)
         try:
             for ruta, html in trabajos:
                 pag = nav.new_page()

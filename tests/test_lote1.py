@@ -160,7 +160,10 @@ def test_tr39_una_pagina_que_navega_abre_ventanas_o_envia_datos_al_enfocar_queda
     resultado, hs = al_recibir_el_foco(pagina, ctx)
     assert resultado == "infraccion" and _violaciones(hs) == ["a#envio", "a#nav", "a#vent"]
     assert pagina.url == url  # el bot no salió de la página
-    pagina.wait_for_timeout(500)  # el cierre de la ventana emergente es asíncrono
+    for _ in range(40):  # el cierre de la ventana emergente es asíncrono: se espera hasta 4 s
+        if len(pagina.context.pages) == 1:
+            break
+        pagina.wait_for_timeout(100)
     assert len(pagina.context.pages) == 1  # la ventana emergente se cerró
     assert [p.tag for p in ctx.teclado().paradas] == ["A"] * 4  # y el recorrido continuó
 

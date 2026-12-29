@@ -1,4 +1,5 @@
 """Pauta 1.4 (Distinguible): TR-15 (reflujo a 320 px) y TR-18 (contenido que aparece al pasar el puntero o enfocar)."""
+from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad import config
 from bot_accesibilidad.analisis import ubicacion
 from bot_accesibilidad.analisis.contexto import Contexto
@@ -184,7 +185,7 @@ def contenido_al_pasar_el_puntero(page, ctx=None):
 # ------------------------------------------------------------------ TR-12: control del audio
 JS_CONTROL_AUDIO = r"""() => {
   const t = x => ((x.getAttribute('aria-label') || '') + ' ' + (x.title || '') + ' ' + (x.textContent || '')).trim();
-  const CTRL = /paus|deten|silenci|mute|volumen|volume|stop|apagar sonido|sin sonido/i;
+  const CTRL = {{lista:control_audio}};
   return [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=checkbox],input[type=range]')]
     .filter(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && CTRL.test(t(x)); }).length;
 }"""
@@ -200,7 +201,7 @@ def control_del_audio(page, ctx=None):
     medios = [m for m in inventario(page, ctx) if m["tipo"] in ("audio", "video", "tercero")]
     if not medios:
         return "no_aplicable", []
-    botones = page.evaluate(JS_CONTROL_AUDIO)
+    botones = page.evaluate(listas_de(page, ctx).aplicar(JS_CONTROL_AUDIO))
     hs, auto = [], 0
     for m in medios:
         suena = (m["autoplay"] or m["reproduciendo"]) and not m["silencio"]

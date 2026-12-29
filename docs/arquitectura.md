@@ -101,6 +101,12 @@ peticiones pasan por el control de alcance, `robots.txt` y ritmo. Una prueba aut
 impide reintroducir descargas en el módulo de multimedia. Lo que requiere abrir un archivo (por ejemplo, el texto de unos subtítulos)
 queda como elemento de la revisión manual, que lo comprueba una persona.
 
+## Listas de detección
+
+`analisis/listas.py` carga `datos/listas_deteccion.toml` (más el archivo propio de la persona usuaria) y entrega a cada módulo la vista de listas
+de la dirección que analiza (`listas.de(page, ctx)`). El JavaScript de los módulos usa marcas `{{lista:nombre}}` y `{{pares:nombre}}`, que se reemplazan por
+expresiones regulares antes de evaluar; las listas de Python usan `vista.regex(nombre)`. Ver `docs/listas_deteccion.md`.
+
 ## Categorías de criterios
 
 `datos/categorias_criterios.csv` clasifica los 60 criterios: **A** (solo con juicio humano), **B** (cobertura automática parcial) y **C**

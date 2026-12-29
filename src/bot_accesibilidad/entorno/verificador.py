@@ -8,10 +8,13 @@ import subprocess
 import sys
 
 from bot_accesibilidad import config
+from bot_accesibilidad.rastreo import lanzador
 from bot_accesibilidad.analisis import matriz
 
 # módulo -> paquete pip. Versiones mínimas (las antiguas exigen compilar dependencias en Python nuevos).
 DEPENDENCIAS = {"playwright": "playwright>=1.56", "reportlab": "reportlab>=4.2", "PIL": "pillow>=10", "openpyxl": "openpyxl>=3.1"}
+if sys.version_info < (3, 11):  # tomllib viene con Python 3.11; antes se usa el paquete equivalente
+    DEPENDENCIAS["tomli"] = "tomli>=2"
 
 
 def _ejecutar(cmd):
@@ -38,7 +41,7 @@ def _navegador_funciona():
         from playwright.sync_api import sync_playwright
         pw = sync_playwright().start()
         try:
-            pw.chromium.launch(headless=True).close()
+            lanzador.lanzar(pw).close()
         finally:
             pw.stop()
         return True

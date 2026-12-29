@@ -6,6 +6,7 @@ etiquetas <audio> y <video>, pistas <track>, reproductores incrustados de tercer
 que ofrezcan una transcripción o una audiodescripción. Casi todo lo que encuentra es un *candidato* («conviene revisar este elemento»):
 los reproductores de terceros no se pueden inspeccionar desde fuera, y la existencia de una transcripción no garantiza que sea completa.
 """
+from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
 from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
 
@@ -14,12 +15,12 @@ MAX_ELEMENTOS = 15  # por página
 # Función JS: inventario de los medios de la página (compartido por todos los criterios de esta pauta y por TR-12 y TR-24)
 JS_MEDIOS = r"""() => {
 """ + JS_RUTA_UNICA + r"""
-  const PROV = [[/(youtube(-nocookie)?\.com\/(embed|live)|youtu\.be\/)/i, 'YouTube'], [/player\.vimeo\.com/i, 'Vimeo'],
-    [/(player\.twitch\.tv|twitch\.tv\/embed)/i, 'Twitch'], [/facebook\.com\/plugins\/video/i, 'Facebook'],
-    [/dailymotion\.com\/embed/i, 'Dailymotion'], [/(wistia\.(com|net)|fast\.wistia)/i, 'Wistia']];
-  const ALT = /transcrip|texto alternativo|versi[oó]n (en )?texto|descripci[oó]n (en )?texto|resumen en texto|lengua de se[nñ]as|subt[ií]tulos? descargable/i;
-  const AD = /audio ?descrip|descripci[oó]n de audio|audio description|audio-described|con audiodescripci/i;
-  const EN_VIVO = /\b(en vivo|en directo|transmisi[oó]n en vivo|live stream|livestream|streaming en vivo)\b|\blive\b/i;
+  const PROV = {{pares:proveedores_video}};
+  const ALT = {{lista:alternativa_texto}};
+  const AD = {{lista:audiodescripcion}};
+  const EN_VIVO = {{lista:en_vivo}};
+  const REPETICION = {{lista:repeticion_en_vivo}};
+  const VIVO_URL = {{lista:direccion_vivo_reproductor}};
   const visible = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
     return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
   const nombre = e => (e.getAttribute('aria-label') || e.title || e.textContent || '').trim().slice(0, 120);
@@ -39,7 +40,7 @@ JS_MEDIOS = r"""() => {
     const pistas = [...e.querySelectorAll('track')].map(t => ({kind: (t.kind || t.getAttribute('kind') || 'subtitles').toLowerCase(),
       lang: (t.getAttribute('srclang') || '').toLowerCase(), label: t.label || '', src: t.src || '', def: t.default}));
     const aria = (e.getAttribute('aria-hidden') || '') === 'true' || ['presentation', 'none'].includes(e.getAttribute('role') || '');
-    const vivo = tipo === 'tercero' ? /\/live\b|live_stream|livestream|[?&]live=1/i.test(src)
+    const vivo = tipo === 'tercero' ? VIVO_URL.test(src)
       : (tipo === 'video' || tipo === 'audio') ? (e.duration === Infinity || /\.m3u8(\?|$)/i.test(src)) : false;
     out.push({tipo, prov, sel: ruta(e), html: e.outerHTML.slice(0, 600), src: src.slice(0, 300),
       autoplay: tipo === 'tercero' ? /(^|&)autoplay=1/.test(q) : (e.autoplay || e.hasAttribute('autoplay')),
@@ -50,7 +51,7 @@ JS_MEDIOS = r"""() => {
       cc_forzado: /(^|&)cc_load_policy=1/.test(q), pistas, decorativo: aria, ancho: Math.round(e.getBoundingClientRect().width), alto: Math.round(e.getBoundingClientRect().height),
       etiqueta: nombre(e) + ' ' + desc, alternativa: ALT.test(env.enlaces) || ALT.test(env.texto) || desc.length > 120 || ALT.test(e.getAttribute('aria-label') || ''),
       audiodesc: pistas.some(t => t.kind === 'descriptions') || AD.test(env.enlaces) || AD.test(env.texto),
-      vivo: vivo || (EN_VIVO.test(env.texto.slice(0, 400)) && tipo === 'tercero' && !/\b(grabaci|reemisi|repetici|rebroadcast)/i.test(env.texto))});
+      vivo: vivo || (EN_VIVO.test(env.texto.slice(0, 400)) && tipo === 'tercero' && !REPETICION.test(env.texto))});
     if (out.length >= 40) break;
   }
   return out;
@@ -58,7 +59,7 @@ JS_MEDIOS = r"""() => {
 
 def inventario(page, ctx=None):
     """Inventario de medios de la página, calculado una sola vez y compartido entre criterios."""
-    calcular = lambda: page.evaluate(JS_MEDIOS)
+    calcular = lambda: page.evaluate(listas_de(page, ctx).aplicar(JS_MEDIOS))
     return ctx.memo("medios", calcular) if ctx is not None else calcular()
 
 
@@ -176,10 +177,11 @@ def audiodescripcion(page, ctx=None):
 # ------------------------------------------------------------------ TR-5: transmisiones en vivo
 JS_ENLACES_EN_VIVO = r"""() => {
 """ + JS_RUTA_UNICA + r"""
+  const TEXTO_VIVO = {{lista:enlace_vivo_texto}}, DIRECCION_VIVO = {{lista:enlace_vivo_direccion}};
   const out = [];
   for (const a of document.querySelectorAll('a[href]')) {
     const t = (a.innerText || a.getAttribute('aria-label') || '').trim();
-    if (/\b(en vivo|en directo|transmisi[oó]n en vivo|live)\b/i.test(t) && /(youtube\.com|youtu\.be|twitch\.tv|facebook\.com|vimeo\.com|zoom\.us|\/vivo|\/live|\/directo)/i.test(a.href)
+    if (TEXTO_VIVO.test(t) && DIRECCION_VIVO.test(a.href)
         && a.getBoundingClientRect().width > 1) out.push({sel: ruta(a), href: a.href.slice(0, 200), texto: t.slice(0, 80), html: a.outerHTML.slice(0, 300)});
     if (out.length >= 5) break;
   }
@@ -197,7 +199,7 @@ def subtitulado_en_vivo(page, ctx=None):
         hs.append(_h("TR-5", "incompleto", f"Transmisión en vivo detectada ({_nombre_medio(m)})", m,
                      "El sitio parece estar transmitiendo (o preparado para transmitir) en vivo. El bot no puede ver si hay subtitulado en tiempo real.",
                      "Verifique durante la transmisión que haya subtitulado en tiempo real (por ejemplo, el botón «CC» del reproductor o un servicio de subtitulado)."))
-    for e in page.evaluate(JS_ENLACES_EN_VIVO):
+    for e in page.evaluate(listas_de(page, ctx).aplicar(JS_ENLACES_EN_VIVO)):
         if len(hs) < MAX_ELEMENTOS:
             hs.append(nuevo_hallazgo("TR-5", "incompleto", "Enlace a una transmisión en vivo", e["sel"], e["html"],
                                      detalle=f"El enlace «{e['texto']}» lleva a {e['href']}. El bot no abre sitios externos.",

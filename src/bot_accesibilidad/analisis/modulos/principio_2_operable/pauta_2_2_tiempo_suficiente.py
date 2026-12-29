@@ -6,6 +6,7 @@ carruseles que cambian solos) y busca botones para extender, pausar o reanudar, 
 """
 import re
 
+from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad import config
 from bot_accesibilidad.analisis.modulos import criterio
 from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
@@ -17,9 +18,9 @@ JS_TIEMPO = r"""() => {
 """ + JS_RUTA_UNICA + r"""
   const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
   const nom = x => ((x.getAttribute('aria-label') || '') + ' ' + (x.title || '') + ' ' + (x.value || '') + ' ' + (x.textContent || '')).trim();
-  const EXT = /extender|prolongar|ampliar (el )?tiempo|continuar (la )?sesi|mantener (la )?sesi|seguir conectad|renovar sesi|m[aá]s tiempo|desactivar (el )?temporizador|extend|stay (signed|logged)|keep me (signed|logged)|continue session|more time|turn off (the )?(timer|time limit)/i;
+  const EXT = {{lista:extender_tiempo}};
   const botones = [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=submit]')].filter(vis).filter(x => EXT.test(nom(x)));
-  const TEXTO = /(su sesi[oó]n|la sesi[oó]n|su tiempo)[^.]{0,50}(expira|expirar[aá]|caduca|finalizar[aá]|se cerrar[aá])|tiempo (restante|l[ií]mite|para completar)|le quedan? \d+ ?(min|seg|hora)|cuenta regresiva|temporizador|session (will )?(expire|time ?out)|time (remaining|limit|left)|countdown/i;
+  const TEXTO = {{lista:texto_limite_tiempo}};
   const textos = [];
   for (const e of document.querySelectorAll('body *')) {
     if (e.children.length > 3 || !vis(e) || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(e.tagName)) continue;
@@ -32,7 +33,6 @@ JS_TIEMPO = r"""() => {
   const meta = [...document.querySelectorAll('meta[http-equiv=refresh i]')].map(m => m.getAttribute('content') || '').filter(c => parseInt(c) > 0);
   return {temporizadores: window.__botTemporizadores || [], extension: botones.length, textos, contadores, meta};
 }"""
-_CODIGO = re.compile(r"location|reload|logout|signout|sign.?out|cerrar.?sesi|expir|session|timeout|redirect|href", re.I)
 
 
 @criterio("TR-22")
@@ -41,11 +41,13 @@ def tiempo_ajustable(page, ctx=None):
     «su sesión expirará» o «tiempo restante»; (3) contadores regresivos. Si hay señales sin ningún botón visible para extender el tiempo,
     el temporizador de código es infracción; las demás señales quedan como candidatas. Sin señales, el criterio se da por no aplicable
     (no se puede asegurar que no exista un límite, solo que no se detectó). La recarga por <meta refresh> la evalúa axe-core."""
-    d = page.evaluate(JS_TIEMPO)
+    L = listas_de(page, ctx)
+    codigo_sesion = L.regex("codigo_sesion")
+    d = page.evaluate(L.aplicar(JS_TIEMPO))
     hs, hay_codigo = [], False
     sin_ext = d["extension"] == 0
     for fn, ms, codigo in d["temporizadores"]:
-        if not _CODIGO.search(codigo):
+        if not codigo_sesion.search(codigo):
             continue
         hay_codigo = True
         if len(hs) < MAX_ELEMENTOS:
@@ -72,10 +74,10 @@ JS_MOVIMIENTO = r"""(opc) => {
 """ + JS_RUTA_UNICA + r"""
   const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0'; };
   const nom = x => ((x.getAttribute('aria-label') || '') + ' ' + (x.title || '') + ' ' + (x.value || '') + ' ' + (x.textContent || '')).trim();
-  const PAUSA = /paus|deten|parar|ocultar|reanudar|reproducir|continuar animaci|detener animaci|stop|pause|resume|play|hide|freeze|animaci[oó]n/i;
+  const PAUSA = {{lista:pausar_animacion}};
   const controles = [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=checkbox],[role=switch]')].filter(vis).filter(x => PAUSA.test(nom(x)))
     .map(x => ({sel: ruta(x), txt: nom(x).slice(0, 40)}));
-  const CARGA = /spin|loader|loading|skeleton|progress|ripple|shimmer|throbber|busy|indicator/i;
+  const CARGA = {{lista:indicador_carga}};
   const info = {controles, animaciones: [], carruseles: [], videos: [], gifs: [], smil: 0};
   const visto = new Set();
   for (const a of document.getAnimations()) {
@@ -126,7 +128,7 @@ def pausar_detener_ocultar(page, ctx=None):
     reproducción automática, GIF y animaciones SVG. Debe existir un botón visible para pausar, detener u ocultar (se busca en español e
     inglés: pausar, detener, reanudar, pause, stop...). Si no hay ninguno, es infracción; si lo hay, queda para comprobar que funciona y
     que, tras pausar, siga visible un control para reanudar. Se excluyen los indicadores de carga y los íconos diminutos."""
-    info = page.evaluate(JS_MOVIMIENTO, {})
+    info = page.evaluate(listas_de(page, ctx).aplicar(JS_MOVIMIENTO), {})
     hs = []
     carruseles_vivos = set()
     if info["carruseles"] and not (ctx is not None and ctx.debe_saltar()):

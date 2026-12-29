@@ -1,4 +1,5 @@
 """Pauta 3.2 (Predecible): TR-39 (al recibir el foco) y TR-40 (al recibir entradas)."""
+from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.contexto import Contexto
 from bot_accesibilidad.analisis.modulos import criterio
 from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
@@ -9,7 +10,7 @@ TIPOS = {"navegacion": "intentó llevar a otra dirección", "ventana": "intentó
 JS_CAMBIOS = "() => {" + JS_RUTA_UNICA + r"""
   const esc = window.__botEscuchas || [], codigo = new Map();
   for (const [t, el, src] of esc) if ((t === 'change' || t === 'input') && el && el.nodeType === 1) codigo.set(el, (codigo.get(el) || '') + ' ' + src);
-  const NAV = /location|\.href|submit\(|window\.open|navigate|assign\(|replace\(/;
+  const NAV = {{lista:codigo_navegacion}};
   const campos = document.querySelectorAll('select,input[type=radio],input[type=checkbox]'), out = [];
   for (const e of campos) {
     const attr = e.getAttribute('onchange') || '';
@@ -45,7 +46,7 @@ def al_recibir_el_foco(page, ctx=None):
 @criterio("TR-40")
 def al_recibir_entradas(page, ctx=None):
     """Sin escribir en campos (no está permitido), detecta listas y casillas que reaccionan a un cambio navegando o sin botón de envío."""
-    d = page.evaluate(JS_CAMBIOS)
+    d = page.evaluate(listas_de(page, ctx).aplicar(JS_CAMBIOS))
     if d["n"] == 0:
         return "no_aplicable", []
     hs = [nuevo_hallazgo("TR-40", "incompleto", "Campo que reacciona al cambiar su valor" + (" navegando o enviando" if o["nav"] else ""),

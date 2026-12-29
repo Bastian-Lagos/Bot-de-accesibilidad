@@ -10,6 +10,12 @@ log = logging.getLogger(__name__)
 METODOS_SEGUROS = ("GET", "HEAD", "OPTIONS")
 
 
+JS_SIN_VENTANAS = """() => {
+  window.__botVentanas = window.__botVentanas || [];
+  window.open = function (u) { try { window.__botVentanas.push(String(new URL(u || 'about:blank', location.href))); } catch (e) { window.__botVentanas.push(String(u)); } return null; };
+}"""
+
+
 class Proteccion:
     def __init__(self, page):
         self.page, self.eventos = page, []  # [(tipo, detalle)]
@@ -39,13 +45,28 @@ class Proteccion:
         except Exception:
             pass  # otro manejador ya lo descartó
 
+    def recoger(self):
+        """Suma a los eventos los intentos de window.open registrados por la página (no depende de que llegue el aviso de ventana)."""
+        try:
+            vistos = {d for t, d in self.eventos if t == "ventana"}
+            for url in self.page.evaluate("() => { const v = window.__botVentanas || []; window.__botVentanas = []; return v; }"):
+                if url not in vistos:
+                    self.eventos.append(("ventana", url))
+        except Exception:
+            pass
+
     def __enter__(self):
         self.page.route("**/*", self._ruta)
         self.page.on("popup", self._popup)
         self.page.on("dialog", self._dialogo)
+        try:  # window.open no abre nada: solo se registra el intento (así no depende de la llegada del aviso de ventana)
+            self.page.evaluate(JS_SIN_VENTANAS)
+        except Exception:
+            pass
         return self
 
     def __exit__(self, *exc):
+        self.recoger()
         for accion in (lambda: self.page.unroute("**/*", self._ruta), lambda: self.page.remove_listener("popup", self._popup),
                        lambda: self.page.remove_listener("dialog", self._dialogo)):
             try:
