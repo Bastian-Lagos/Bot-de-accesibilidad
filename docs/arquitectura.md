@@ -104,8 +104,8 @@ queda como elemento de la revisión manual, que lo comprueba una persona.
 ## Listas de detección
 
 `analisis/listas.py` carga `datos/listas_deteccion.toml` (más el archivo propio de la persona usuaria) y entrega a cada módulo la vista de listas
-de la dirección que analiza (`listas.de(page, ctx)`). El JavaScript de los módulos usa marcas `{{lista:nombre}}` y `{{pares:nombre}}`, que se reemplazan por
-expresiones regulares antes de evaluar; las listas de Python usan `vista.regex(nombre)`. Ver `docs/listas_deteccion.md`.
+de la dirección que analiza (`listas.de(page, ctx)`). El JavaScript de los módulos usa marcas `{{lista:nombre}}` `{{pares:nombre}}` y `{{num:nombre}}` (umbrales de `datos/umbrales_deteccion.toml`), que se reemplazan por
+expresiones regulares o números antes de evaluar; las listas de Python usan `vista.regex(nombre)`. Ver `docs/listas_deteccion.md`.
 
 ## Categorías de criterios
 

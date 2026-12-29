@@ -31,7 +31,7 @@ JS_TIEMPO = r"""() => {
   const contadores = [...document.querySelectorAll('[role=timer],[class*=countdown i],[id*=countdown i],[class*=temporizador i],[id*=temporizador i]')].filter(vis)
     .slice(0, 5).map(e => ({sel: ruta(e), html: e.outerHTML.slice(0, 300)}));
   const meta = [...document.querySelectorAll('meta[http-equiv=refresh i]')].map(m => m.getAttribute('content') || '').filter(c => parseInt(c) > 0);
-  return {temporizadores: window.__botTemporizadores || [], extension: botones.length, textos, contadores, meta};
+  return {temporizadores: window.__botTemporizadores || [], cortos: window.__botTemporizadoresCortos || [], extension: botones.length, textos, contadores, meta};
 }"""
 
 
@@ -56,6 +56,12 @@ def tiempo_ajustable(page, ctx=None):
                 "script", codigo, detalle=f"{fn}(…, {ms / 1000:g} s). " + ("No hay un botón visible para extender el tiempo." if sin_ext else
                                                                           "Hay un botón para extender el tiempo; verifique que funcione."),
                 como_corregir="Avise antes de que venza el tiempo y permita extenderlo (al menos 10 veces), o desactivar el límite."))
+    for fn, ms, codigo in d.get("cortos", []):  # menos de 20 s: no se exige aviso, pero la acción es drástica y se deja a revisión
+        if codigo_sesion.search(codigo) and len(hs) < MAX_ELEMENTOS:
+            hs.append(nuevo_hallazgo(
+                "TR-22", "incompleto", "La página programa una acción (recarga, redirección o cierre de sesión) en menos de 20 segundos", "script", codigo,
+                detalle=f"{fn}(…, {ms / 1000:g} s). Es un plazo muy corto: verifique si el usuario alcanza a leer o actuar y si puede ajustarlo.",
+                como_corregir="Evite recargar, redirigir o cerrar la sesión en plazos tan cortos, o permita ajustarlos."))
     for t in d["textos"]:
         if len(hs) < MAX_ELEMENTOS:
             hs.append(nuevo_hallazgo("TR-22", "incompleto", "Texto que anuncia un límite de tiempo", t["sel"], t["html"],

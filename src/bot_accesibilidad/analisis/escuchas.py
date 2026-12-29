@@ -18,11 +18,14 @@ JS_INIT_ESCUCHAS = r"""(() => {
     return original.call(this, tipo, ...resto);
   };
   const tmp = [];
-  window.__botTemporizadores = tmp;  // [función, milisegundos, fragmento del código]
+  window.__botTemporizadores = tmp;  // [función, milisegundos, fragmento del código] de 20 s o más
+  const cortos = window.__botTemporizadoresCortos = [];  // los de 1 a 20 s: solo importan si su código cierra la sesión o redirige
   for (const nombre of ['setTimeout', 'setInterval']) {
     const orig = window[nombre];
     window[nombre] = function (fn, ms, ...resto) {
-      try { if (tmp.length < 300 && Number(ms) >= 20000) tmp.push([nombre, Number(ms), String(fn).slice(0, 400)]); } catch (e) {}
+      try { const n = Number(ms);
+        if (tmp.length < 300 && n >= 20000) tmp.push([nombre, n, String(fn).slice(0, 400)]);
+        else if (cortos.length < 300 && n >= 1000 && n < 20000) cortos.push([nombre, n, String(fn).slice(0, 400)]); } catch (e) {}
       return orig.call(this, fn, ms, ...resto);
     };
   }

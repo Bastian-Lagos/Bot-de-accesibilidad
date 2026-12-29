@@ -31,7 +31,7 @@ ACCIONES = ("agregar", "excluir")
 NUNCA = "(?!)"  # expresión que no coincide con nada (lista vacía)
 _VOCALES = {"a": "aá", "e": "eé", "i": "ií", "o": "oó", "u": "uúü"}
 _SIN_TILDE = str.maketrans("áéíóúüÁÉÍÓÚÜ", "aeiouuAEIOUU")
-_TOKEN = re.compile(r"\{\{(lista|pares):([a-z_]+)\}\}")
+_TOKEN = re.compile(r"\{\{(lista|pares|num):([a-z_0-9]+)\}\}")
 
 
 class ErrorListas(Exception):
@@ -104,15 +104,23 @@ def _leer(ruta):
         raise ErrorListas(f"{ruta}: el archivo debe guardarse en codificación UTF-8") from e
     except tomllib.TOMLDecodeError as e:
         raise ErrorListas(f"{ruta}: formato inválido ({e})") from e
-    desconocidas = set(datos) - {"regla", "grupo"}
+    desconocidas = set(datos) - {"regla", "grupo", "umbral"}
     if desconocidas:
-        raise ErrorListas(f"{ruta}: secciones desconocidas: {', '.join(sorted(desconocidas))} (use [[regla]] y [[grupo]])")
+        raise ErrorListas(f"{ruta}: secciones desconocidas: {', '.join(sorted(desconocidas))} (use [[regla]], [[grupo]] y [[umbral]])")
     filas = []
     for n, g in enumerate(datos.get("grupo", []), 1):
         donde = f"{ruta}, [[grupo]] n.º {n}"
         nombre = _texto(g.get("nombre"), donde + ", «nombre»").lstrip("@")
         filas.append(dict(lista="@" + nombre, tipo="ambito", valor="; ".join(_lista_de_textos(g.get("ambitos"), donde + ", «ambitos»")),
                           etiqueta="", ambito="*", accion="agregar", tr="", nota=""))
+    for n, u in enumerate(datos.get("umbral", []), 1):  # número ajustable (p. ej. largo máximo de un texto corto)
+        donde = f"{ruta}, [[umbral]] n.º {n}" + (f" ({u['id']})" if isinstance(u.get("id"), str) else "")
+        valor = u.get("valor")
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+            raise ErrorListas(f"{donde}: «valor» debe ser un número")
+        filas.append(dict(lista=_texto(u.get("id"), donde + ", «id»"), tipo="numero", valor=repr(valor),
+                          etiqueta="", ambito="; ".join(_lista_de_textos(u.get("ambito", "*"), donde + ", «ambito»")), accion="agregar",
+                          tr=", ".join(_lista_de_textos(u["tr"], donde + ", «tr»")) if "tr" in u else "", nota=str(u.get("nota", ""))))
     for n, r in enumerate(datos.get("regla", []), 1):
         donde = f"{ruta}, [[regla]] n.º {n}" + (f" ({r['id']})" if isinstance(r.get("id"), str) else "")
         lista, tipo = _texto(r.get("id"), donde + ", «id»"), r.get("tipo", "")
@@ -194,7 +202,10 @@ class Listas:
         return Vista([f for f in filas if f["accion"] == "agregar" and (f["lista"], f["valor"].lower()) not in quitar])
 
     def nombres(self):
-        return sorted({f["lista"] for f in self.filas if not f["lista"].startswith("@")})
+        return sorted({f["lista"] for f in self.filas if not f["lista"].startswith("@") and f["tipo"] != "numero"})
+
+    def umbrales(self):
+        return sorted({f["lista"] for f in self.filas if f["tipo"] == "numero"})
 
 
 class Vista:
@@ -207,7 +218,7 @@ class Vista:
         return [f for f in self.filas if f["lista"] == nombre]
 
     def fuente(self, nombre):
-        e = self.entradas(nombre)
+        e = [f for f in self.entradas(nombre) if f["tipo"] != "numero"]
         return "|".join(_a_regex(f["tipo"], f["valor"]) for f in e) if e else NUNCA
 
     def regex(self, nombre):
@@ -222,14 +233,27 @@ class Vista:
         return "[" + ", ".join(f"[new RegExp({json.dumps(_a_regex(f['tipo'], f['valor']))}, 'i'), {json.dumps(f['etiqueta'] or f['valor'])}]"
                                for f in self.entradas(nombre)) + "]"
 
+    def numero(self, nombre):
+        """Umbral numérico vigente (el último definido gana: el archivo propio se lee después del distribuido)."""
+        e = [f for f in self.filas if f["lista"] == nombre and f["tipo"] == "numero"]
+        if not e:
+            raise ErrorListas(f"No hay un umbral «{nombre}» definido")
+        return json.loads(e[-1]["valor"])
+
     def aplicar(self, codigo):
-        """Reemplaza {{lista:nombre}} y {{pares:nombre}} del código JavaScript por las listas vigentes."""
-        return _TOKEN.sub(lambda m: self.js_regex(m.group(2)) if m.group(1) == "lista" else self.js_pares(m.group(2)), codigo)
+        """Reemplaza {{lista:nombre}}, {{pares:nombre}} y {{num:nombre}} del código JavaScript por los valores vigentes."""
+        def cambia(m):
+            if m.group(1) == "lista":
+                return self.js_regex(m.group(2))
+            return self.js_pares(m.group(2)) if m.group(1) == "pares" else json.dumps(self.numero(m.group(2)))
+        return _TOKEN.sub(cambia, codigo)
 
 
-def cargar(ruta_base, ruta_extra=None):
-    """Lee las listas distribuidas y, si existe, el archivo propio de la persona usuaria."""
+def cargar(ruta_base, ruta_extra=None, ruta_umbrales=None):
+    """Lee las listas distribuidas (y sus umbrales) y, si existe, el archivo propio de la persona usuaria."""
     filas = _leer(ruta_base)
+    if ruta_umbrales:
+        filas += _leer(ruta_umbrales)
     if ruta_extra and Path(ruta_extra).is_file():
         filas += _leer(ruta_extra)
     return Listas(filas)
@@ -248,5 +272,5 @@ _cache = {}
 def _base():
     from bot_accesibilidad import config
     if "base" not in _cache:
-        _cache["base"] = cargar(config.RUTA_LISTAS)
+        _cache["base"] = cargar(config.RUTA_LISTAS, None, config.RUTA_UMBRALES)
     return _cache["base"]

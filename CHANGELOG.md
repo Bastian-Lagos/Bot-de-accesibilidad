@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.5] - 2026-12-29
+
+### Agregado
+- Lote 2 de los módulos propios: presentación y estructura, con listas y umbrales editables. Ya son 45 los criterios evaluados:
+  - TR-1: además de axe-core, señala textos alternativos que son un nombre de archivo o una palabra de relleno, combinando factores (nombre de archivo, palabra de relleno dentro de un enlace, sección que suele publicar otra unidad); los casos dudosos quedan a revisión.
+  - TR-7: textos cortos que parecen títulos y listas hechas con viñetas escritas a mano (candidatos).
+  - TR-8: bloques cuyo orden visual difiere del orden del código (flex/grid con order, reverse, dense o ubicación explícita) (candidatos).
+  - TR-9: instrucciones con un verbo de acción y una palabra de color, forma o ubicación (candidatos, tope por página).
+  - TR-10: prueba la página en vertical y horizontal; detecta avisos que piden girar el dispositivo y el bloqueo de orientación.
+  - TR-11: controles sin texto que solo se distinguen por el color.
+  - TR-14: simula el texto al 200 % y señala el texto que queda recortado.
+  - TR-16: contraste 3:1 del borde o relleno de los campos, calculando el fondo efectivo subiendo por los contenedores.
+  - TR-17: aplica temporalmente los espaciados de WCAG con una hoja de estilo (no sujeta a la política de contenido de la página) y señala el texto recortado.
+  - TR-54: imágenes que probablemente contienen texto (alt en forma de frase, nombre de archivo, texto reemplazado por imagen de fondo), sin OCR.
+  - TR-22: además, registra los temporizadores de 1 a 20 s cuyo código recarga, redirige o cierra la sesión y los deja a revisión.
+- Umbrales ajustables (`datos/umbrales_deteccion.toml`, secciones `[[umbral]]`): largos, máximos por página y tamaños de ventana, con ámbito y archivo propio, igual que las listas. El último valor que coincide gana.
+- Nuevas listas: `alt_marcador`, `alt_archivo`, `seccion_otra_unidad`, `vineta_falsa`, `verbo_accion`, `palabra_sensorial`, `giro_dispositivo`, `orientacion_bloqueo`, `logotipo` e `imagen_texto_nombre`.
+- Explicaciones y procedimientos de revisión para TR-8, TR-9, TR-16 y TR-54; textos de alcance actualizados en TR-1, 7, 10, 11, 14 y 17.
+
+### Cambiado
+- El documento `docs/listas_deteccion.md` incluye los umbrales y se explica cómo ajustarlos; `docs/criterios_implementados.md` refleja los criterios nuevos y ampliados (🧩).
+- Pruebas de este grupo de criterios en `tests/test_lote2.py`.
+
 ## [0.1.4] - 2026-12-28
 
 ### Agregado

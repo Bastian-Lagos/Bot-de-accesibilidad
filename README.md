@@ -133,7 +133,7 @@ solo lo que requiere juicio humano (y una fila general por criterio cuando el bo
 
 ### Listas de detección
 Las palabras y patrones que el bot busca en el HTML (por ejemplo, textos de botones para pausar o extender el tiempo) están en
-`src/bot_accesibilidad/datos/listas_deteccion.toml` y se pueden ajustar globalmente o por página, sección o dominio con un archivo `listas_personalizadas.toml`
+`src/bot_accesibilidad/datos/listas_deteccion.toml` y sus umbrales numéricos en `umbrales_deteccion.toml`; se pueden ajustar globalmente o por página, sección o dominio con un archivo `listas_personalizadas.toml`
 (o `--listas ARCHIVO`). Ver [docs/listas_deteccion.md](docs/listas_deteccion.md).
 
 ### Categorías de los criterios

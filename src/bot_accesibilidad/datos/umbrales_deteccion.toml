@@ -1,0 +1,96 @@
+# Umbrales de la detección: números que el bot usa para decidir qué señalar.
+# Se ajustan igual que las listas (ámbito, archivo propio listas_personalizadas.toml o --listas): si el mismo id aparece varias veces
+# y coinciden varios ámbitos, vale el último, y el archivo propio se lee después del distribuido.
+# Guía completa: docs/listas_deteccion.md
+
+[[umbral]]
+id = "max_candidatos_pagina"
+tr = ["TR-1", "TR-7", "TR-8", "TR-9", "TR-16", "TR-54", "TR-11"]
+ambito = "*"
+valor = 10
+nota = "Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión."
+
+[[umbral]]
+id = "tamano_min_imagen_px"
+tr = ["TR-1"]
+ambito = "*"
+valor = 24
+nota = "Ancho y alto mínimos (px) de una imagen para revisar su texto alternativo; las más pequeñas suelen ser decorativas."
+
+[[umbral]]
+id = "largo_max_texto_corto"
+tr = ["TR-7"]
+ambito = "*"
+valor = 80
+nota = "Largo máximo (caracteres) de un texto para considerarlo un posible título."
+
+[[umbral]]
+id = "razon_tamano_titulo_falso"
+tr = ["TR-7"]
+ambito = "*"
+valor = 1.25
+nota = "Un texto es candidato a título si su letra es al menos esta cantidad de veces la del texto base."
+
+[[umbral]]
+id = "min_items_lista_falsa"
+tr = ["TR-7"]
+ambito = "*"
+valor = 3
+nota = "Cantidad mínima de elementos seguidos con viñeta escrita a mano para considerarlos una lista."
+
+[[umbral]]
+id = "largo_max_instruccion"
+tr = ["TR-9"]
+ambito = "*"
+valor = 220
+nota = "Largo máximo (caracteres) de un texto para buscar instrucciones con rasgos sensoriales."
+
+[[umbral]]
+id = "orientacion_lado_corto_px"
+tr = ["TR-10"]
+ambito = "*"
+valor = 390
+nota = "Lado corto (px) de la pantalla simulada al probar la orientación (un teléfono)."
+
+[[umbral]]
+id = "orientacion_lado_largo_px"
+tr = ["TR-10"]
+ambito = "*"
+valor = 844
+nota = "Lado largo (px) de la pantalla simulada al probar la orientación."
+
+[[umbral]]
+id = "orientacion_perdida_contenido_pct"
+tr = ["TR-10"]
+ambito = "*"
+valor = 80
+nota = "Porcentaje de texto visible que debe desaparecer en una orientación para señalarlo."
+
+[[umbral]]
+id = "zoom_texto_ancho_px"
+tr = ["TR-14"]
+ambito = "*"
+valor = 640
+nota = "Ancho (px) de la ventana que simula ampliar el texto al 200 % (la mitad de 1280)."
+
+[[umbral]]
+id = "alto_min_recorte_px"
+tr = ["TR-14", "TR-17"]
+ambito = "*"
+valor = 4
+nota = "Texto que sobresale al menos esta cantidad de px de su contenedor se considera recortado."
+
+[[umbral]]
+id = "razon_contraste_componentes"
+tr = ["TR-16"]
+ambito = "*"
+valor = 3
+nota = "Contraste mínimo (razón) que exige WCAG entre un componente y el fondo."
+
+[[umbral]]
+id = "palabras_min_alt_imagen_texto"
+tr = ["TR-54"]
+ambito = "*"
+valor = 4
+nota = "Cantidad de palabras de un texto alternativo a partir de la cual la imagen parece contener una frase."
+

@@ -68,7 +68,7 @@ def ejecutar(a, ui):
         axe_js = config.RUTA_AXE.read_text(encoding="utf-8")
         axe_es = json.loads(config.RUTA_AXE_ES.read_text(encoding="utf-8"))
         propias = Path(getattr(a, "listas", None) or config.LISTAS_PERSONALIZADAS)
-        a.listas_cargadas = listas_mod.cargar(config.RUTA_LISTAS, propias)
+        a.listas_cargadas = listas_mod.cargar(config.RUTA_LISTAS, propias, config.RUTA_UMBRALES)
         if propias.is_file():
             log.info(f"Listas de detección propias en uso: {propias}")
         elif getattr(a, "listas", None):

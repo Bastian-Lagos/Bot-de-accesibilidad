@@ -326,3 +326,213 @@ valores = [
   'assign\(',
   'replace\(',
 ]
+
+[[regla]]
+id = "alt_marcador"
+tr = ["TR-1"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras de relleno que no describen una imagen. Un texto alternativo formado solo por ellas (y números) se considera sin valor.'
+valores = [
+  'imagen',
+  'imagenes',
+  'image',
+  'images',
+  'foto',
+  'fotos',
+  'fotografia',
+  'photo',
+  'picture',
+  'pic',
+  'img',
+  'grafico',
+  'banner',
+  'icono',
+  'icon',
+  'sin titulo',
+  'untitled',
+  'spacer',
+  'placeholder',
+  'miniatura',
+  'thumbnail',
+]
+
+[[regla]]
+id = "alt_archivo"
+tr = ["TR-1"]
+ambito = "*"
+tipo = "regex"
+nota = 'Formas típicas de un nombre de archivo usado como texto alternativo.'
+valores = [
+  '\.(jpe?g|png|gif|webp|svg|bmp|tiff?)\s*$',
+  '^(img|dsc|dscn|dscf|image|imagen|foto|photo|screenshot|captura|whatsapp image)[ _-]*\d+',
+  '^\d{6,}$',
+  '[a-f0-9]{16,}',
+]
+
+[[regla]]
+id = "seccion_otra_unidad"
+tr = ["TR-1"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Nombres de secciones que suele publicar otra unidad con archivos de nombre genérico: un alt dudoso en ellas se deja a revisión en vez de marcarse como infracción.'
+valores = [
+  'noticias',
+  'noticia',
+  'prensa',
+  'galeria',
+  'galerias',
+  'comunicados',
+  'novedades',
+  'actualidad',
+  'agenda',
+  'eventos',
+  'destacados',
+  'news',
+  'gallery',
+]
+
+[[regla]]
+id = "vineta_falsa"
+tr = ["TR-7"]
+ambito = "*"
+tipo = "regex"
+nota = 'Inicio de línea que imita una viñeta o numeración escrita a mano.'
+valores = [
+  '^\s*([•·▪◦‣⁃●○■□►▸\-–—*]|\d{1,2}[.)]|[a-z][.)])\s+\S',
+]
+
+[[regla]]
+id = "verbo_accion"
+tr = ["TR-9"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Verbos con los que se da una instrucción.'
+valores = [
+  'haga clic',
+  'hacer clic',
+  'haz clic',
+  'presione',
+  'pulse',
+  'oprima',
+  'seleccione',
+  'elija',
+  'ingrese',
+  'toque',
+  'marque',
+  'busque',
+  'utilice',
+  'pinche',
+  'click',
+  'click en',
+  'pulsar',
+  'presionar',
+  'seleccionar',
+]
+
+[[regla]]
+id = "palabra_sensorial"
+tr = ["TR-9"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras de color, forma, tamaño o ubicación visual que no sirven por sí solas para encontrar un elemento.'
+valores = [
+  'rojo',
+  'roja',
+  'verde',
+  'azul',
+  'amarillo',
+  'amarilla',
+  'naranja',
+  'morado',
+  'celeste',
+  'gris',
+  'derecha',
+  'izquierda',
+  'arriba',
+  'abajo',
+  'circulo',
+  'cuadrado',
+  'triangulo',
+  'redondo',
+  'redonda',
+  'grande',
+  'pequeno',
+  'pequena',
+  'superior',
+  'inferior',
+  'a la derecha',
+  'a la izquierda',
+  'al lado',
+]
+
+[[regla]]
+id = "giro_dispositivo"
+tr = ["TR-10"]
+ambito = "*"
+tipo = "frase"
+nota = 'Avisos que piden girar el dispositivo o usar una orientación determinada.'
+valores = [
+  'gire su',
+  'gira tu',
+  'rote su',
+  'gire el dispositivo',
+  'gire la pantalla',
+  'modo horizontal',
+  'modo vertical',
+  'orientacion horizontal',
+  'orientacion vertical',
+  'rotate your',
+  'please rotate',
+  'rotate device',
+]
+
+[[regla]]
+id = "orientacion_bloqueo"
+tr = ["TR-10"]
+ambito = "*"
+tipo = "regex"
+nota = 'Código que intenta bloquear la orientación de la pantalla.'
+valores = [
+  'orientation\s*\.\s*lock\s*\(',
+  'lockOrientation',
+]
+
+[[regla]]
+id = "logotipo"
+tr = ["TR-54"]
+ambito = "*"
+tipo = "frase"
+nota = 'Marcas de logotipo, sello o escudo: las imágenes con estas palabras en su nombre, texto alternativo o clase no se señalan como imagen de texto.'
+valores = [
+  'logo',
+  'isotipo',
+  'escudo',
+  'sello',
+  'marca',
+  'brand',
+  'favicon',
+]
+
+[[regla]]
+id = "imagen_texto_nombre"
+tr = ["TR-54"]
+ambito = "*"
+tipo = "frase"
+nota = 'Palabras en el nombre del archivo que sugieren una imagen que contiene texto.'
+valores = [
+  'banner',
+  'titulo',
+  'texto',
+  'slogan',
+  'cartel',
+  'afiche',
+  'infografia',
+  'boton',
+  'btn',
+  'leyenda',
+  'encabezado',
+  'header',
+  'portada',
+]
+

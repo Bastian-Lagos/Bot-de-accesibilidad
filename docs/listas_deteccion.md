@@ -32,6 +32,23 @@ valores = ["transcrip", "texto alternativo", "version en texto"]
 Las líneas que empiezan con `#` son comentarios. Escriba los textos entre comillas simples (`'...'`) para no tener que duplicar las barras
 invertidas de las expresiones regulares.
 
+## Umbrales: los números que se pueden ajustar
+
+Además de palabras, el bot usa números para decidir qué señalar (qué largo tiene un «texto corto», cuántos candidatos muestra por página, a qué
+tamaño de ventana simula una ampliación). Están en `src/bot_accesibilidad/datos/umbrales_deteccion.toml`, con la misma forma y los mismos ámbitos:
+
+```toml
+[[umbral]]
+id = "largo_max_texto_corto"     # nombre del umbral
+tr = ["TR-7"]                    # criterios que lo usan (solo informativo)
+ambito = "*"                     # dónde vale
+valor = 80                       # el número
+nota = "Largo máximo (caracteres) de un texto para considerarlo un posible título."
+```
+
+Para cambiarlo en un sitio, agregue en `listas_personalizadas.toml` un `[[umbral]]` con el mismo `id` y su ámbito: **gana el último que coincida**
+(el archivo propio se lee después del distribuido). Por ejemplo, `ambito = "ejemplo.cl/portal/*"` con `valor = 120`. El valor debe ser un número.
+
 ## Ámbitos: hasta dónde llega un ajuste
 
 El campo `ambito` acepta un término o una lista de términos. La regla vale en una dirección si coincide **alguno** de los términos
@@ -52,7 +69,7 @@ El campo `ambito` acepta un término o una lista de términos. La regla vale en 
 
 ## Cómo ajustarlas
 
-No edite el archivo distribuido: se sobrescribe al actualizar el bot. Cree un archivo **`listas_personalizadas.toml`** en la carpeta desde la
+No edite los archivos distribuidos: se sobrescribe al actualizar el bot. Cree un archivo **`listas_personalizadas.toml`** en la carpeta desde la
 que ejecuta el bot (o indique otro con `--listas ARCHIVO`), con la misma estructura. Se suma a las listas distribuidas. Ejemplo:
 
 ```toml
@@ -85,7 +102,7 @@ evaluación. El archivo debe guardarse en codificación UTF-8 (cualquier editor 
 - Las listas son **señales**, no veredictos. Una lista demasiado amplia genera falsos positivos y una demasiado estrecha deja pasar casos.
   Por eso los resultados que dependen de ellas se tratan según la categoría del criterio (ver `datos/categorias_criterios.csv`).
 - Una `frase` coincide con cualquier texto que la contenga (`stop` coincide con «desktop»). Para evitarlo use `palabra`.
-- Los números (cantidad máxima de elementos, distancias, duraciones) no están en estas listas: están en `config.py` y en las constantes de cada módulo.
+- Los números de la detección (largos, máximos por página, tamaños de ventana) están en `umbrales_deteccion.toml`. Las duraciones, esperas y límites de la evaluación en sí siguen en `config.py`.
 
 ## Listas actuales
 
@@ -209,3 +226,100 @@ Criterios: TR-39
 
 location; \.href; submit\(; window\.open; navigate; assign\(; replace\( (regex)
 
+### `alt_marcador`
+
+Palabras de relleno que no describen una imagen. Un texto alternativo formado solo por ellas (y números) se considera sin valor.
+
+Criterios: TR-1
+
+imagen; imagenes; image; images; foto; fotos; fotografia; photo; picture; pic; img; grafico; banner; icono; icon; sin titulo; untitled; spacer; placeholder; miniatura; thumbnail (palabra)
+
+### `alt_archivo`
+
+Formas típicas de un nombre de archivo usado como texto alternativo.
+
+Criterios: TR-1
+
+\.(jpe?g|png|gif|webp|svg|bmp|tiff?)\s*$; ^(img|dsc|dscn|dscf|image|imagen|foto|photo|screenshot|captura|whatsapp image)[ _-]*\d+; ^\d{6,}$; [a-f0-9]{16,} (regex)
+
+### `seccion_otra_unidad`
+
+Nombres de secciones que suele publicar otra unidad con archivos de nombre genérico: un alt dudoso en ellas se deja a revisión en vez de marcarse como infracción.
+
+Criterios: TR-1
+
+noticias; noticia; prensa; galeria; galerias; comunicados; novedades; actualidad; agenda; eventos; destacados; news; gallery (palabra)
+
+### `vineta_falsa`
+
+Inicio de línea que imita una viñeta o numeración escrita a mano.
+
+Criterios: TR-7
+
+^\s*([•·▪◦‣⁃●○■□►▸\-–—*]|\d{1,2}[.)]|[a-z][.)])\s+\S (regex)
+
+### `verbo_accion`
+
+Verbos con los que se da una instrucción.
+
+Criterios: TR-9
+
+haga clic; hacer clic; haz clic; presione; pulse; oprima; seleccione; elija; ingrese; toque; marque; busque; utilice; pinche; click; click en; pulsar; presionar; seleccionar (palabra)
+
+### `palabra_sensorial`
+
+Palabras de color, forma, tamaño o ubicación visual que no sirven por sí solas para encontrar un elemento.
+
+Criterios: TR-9
+
+rojo; roja; verde; azul; amarillo; amarilla; naranja; morado; celeste; gris; derecha; izquierda; arriba; abajo; circulo; cuadrado; triangulo; redondo; redonda; grande; pequeno; pequena; superior; inferior; a la derecha; a la izquierda; al lado (palabra)
+
+### `giro_dispositivo`
+
+Avisos que piden girar el dispositivo o usar una orientación determinada.
+
+Criterios: TR-10
+
+gire su; gira tu; rote su; gire el dispositivo; gire la pantalla; modo horizontal; modo vertical; orientacion horizontal; orientacion vertical; rotate your; please rotate; rotate device (frase)
+
+### `orientacion_bloqueo`
+
+Código que intenta bloquear la orientación de la pantalla.
+
+Criterios: TR-10
+
+orientation\s*\.\s*lock\s*\(; lockOrientation (regex)
+
+### `logotipo`
+
+Marcas de logotipo, sello o escudo: las imágenes con estas palabras en su nombre, texto alternativo o clase no se señalan como imagen de texto.
+
+Criterios: TR-54
+
+logo; isotipo; escudo; sello; marca; brand; favicon (frase)
+
+### `imagen_texto_nombre`
+
+Palabras en el nombre del archivo que sugieren una imagen que contiene texto.
+
+Criterios: TR-54
+
+banner; titulo; texto; slogan; cartel; afiche; infografia; boton; btn; leyenda; encabezado; header; portada (frase)
+
+## Umbrales actuales
+
+| Umbral | Valor | Criterios | Qué controla |
+|---|---|---|---|
+| `max_candidatos_pagina` | 10 | TR-1, TR-7, TR-8, TR-9, TR-16, TR-54, TR-11 | Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión. |
+| `tamano_min_imagen_px` | 24 | TR-1 | Ancho y alto mínimos (px) de una imagen para revisar su texto alternativo; las más pequeñas suelen ser decorativas. |
+| `largo_max_texto_corto` | 80 | TR-7 | Largo máximo (caracteres) de un texto para considerarlo un posible título. |
+| `razon_tamano_titulo_falso` | 1.25 | TR-7 | Un texto es candidato a título si su letra es al menos esta cantidad de veces la del texto base. |
+| `min_items_lista_falsa` | 3 | TR-7 | Cantidad mínima de elementos seguidos con viñeta escrita a mano para considerarlos una lista. |
+| `largo_max_instruccion` | 220 | TR-9 | Largo máximo (caracteres) de un texto para buscar instrucciones con rasgos sensoriales. |
+| `orientacion_lado_corto_px` | 390 | TR-10 | Lado corto (px) de la pantalla simulada al probar la orientación (un teléfono). |
+| `orientacion_lado_largo_px` | 844 | TR-10 | Lado largo (px) de la pantalla simulada al probar la orientación. |
+| `orientacion_perdida_contenido_pct` | 80 | TR-10 | Porcentaje de texto visible que debe desaparecer en una orientación para señalarlo. |
+| `zoom_texto_ancho_px` | 640 | TR-14 | Ancho (px) de la ventana que simula ampliar el texto al 200 % (la mitad de 1280). |
+| `alto_min_recorte_px` | 4 | TR-14, TR-17 | Texto que sobresale al menos esta cantidad de px de su contenedor se considera recortado. |
+| `razon_contraste_componentes` | 3 | TR-16 | Contraste mínimo (razón) que exige WCAG entre un componente y el fondo. |
+| `palabras_min_alt_imagen_texto` | 4 | TR-54 | Cantidad de palabras de un texto alternativo a partir de la cual la imagen parece contener una frase. |

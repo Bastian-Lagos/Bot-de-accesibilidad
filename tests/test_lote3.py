@@ -147,6 +147,15 @@ def test_tr22_un_temporizador_que_recarga_la_pagina_sin_boton_para_extender_es_i
 
 
 @pytest.mark.navegador
+def test_tr22_un_temporizador_corto_que_redirige_queda_para_revision(pagina, servidor):
+    corto = "<script>setTimeout(function(){ location.href = '/otra.html'; }, 8000);</script>"
+    r = tiempo_ajustable(pagina, _cargar(pagina, servidor, "", "<p>Hola</p>" + corto))
+    assert r[0] == "sin_infraccion" and [h.tipo for h in r[1]] == ["incompleto"] and "8" in r[1][0].detalle
+    inocuo = "<script>setInterval(function(){ document.title = 'x'; }, 5000);</script>"
+    assert tiempo_ajustable(pagina, _cargar(pagina, servidor, "", "<p>Hola</p>" + inocuo, "i.html")) == ("no_aplicable", [])
+
+
+@pytest.mark.navegador
 def test_tr22_los_textos_y_contadores_son_candidatos_y_sin_senales_no_aplica(pagina, servidor):
     r = tiempo_ajustable(pagina, _cargar(pagina, servidor, "", "<p>Su sesión expirará en 5 minutos.</p>"))
     assert r[0] == "sin_infraccion" and _tipos(r) == ["incompleto"]

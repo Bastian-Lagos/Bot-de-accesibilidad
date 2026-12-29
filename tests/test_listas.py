@@ -139,16 +139,19 @@ def test_aplicar_reemplaza_las_marcas_del_codigo_js(tmp_path):
 
 
 def test_los_modulos_solo_usan_listas_que_existen_y_no_esconden_palabras():
-    nombres = set(listas.cargar(config.RUTA_LISTAS).nombres())
-    usadas = set()
+    L = listas.cargar(config.RUTA_LISTAS, None, config.RUTA_UMBRALES)
+    nombres, umbrales, usados, usadas = set(L.nombres()), set(L.umbrales()), set(), set()
     for ruta in (RAIZ / "analisis" / "modulos").rglob("*.py"):
         codigo = ruta.read_text(encoding="utf-8")
         usadas |= {m.group(2) for m in re.finditer(r"\{\{(lista|pares):([a-z_]+)\}\}", codigo)}
         usadas |= set(re.findall(r'regex\("([a-z_]+)"\)', codigo))
+        usados |= {m.group(1) for m in re.finditer(r"\{\{num:([a-z_0-9]+)\}\}", codigo)} | set(re.findall(r'numero\("([a-z_0-9]+)"\)', codigo))
         # salvaguarda: ninguna expresión con palabras en español/inglés debe volver a escribirse dentro del código
         assert not re.search(r"=\s*/[^/\n]*(paus|transcrip|sesi|en vivo|silenci)[^/\n]*/[a-z]*;", codigo), ruta.name
     assert usadas and usadas <= nombres, usadas - nombres
     assert nombres <= usadas, f"listas sin uso: {nombres - usadas}"
+    assert usados <= umbrales, f"umbrales usados y no definidos: {usados - umbrales}"
+    assert umbrales <= usados, f"umbrales sin uso: {umbrales - usados}"
 
 
 def test_cada_lista_esta_documentada_y_tiene_nota():
@@ -158,6 +161,10 @@ def test_cada_lista_esta_documentada_y_tiene_nota():
         assert f"`{nombre}`" in doc, nombre
         assert any(r.get("nota") for r in reglas if r["id"] == nombre), f"{nombre} sin nota"
     assert all(r.get("tr") for r in reglas)  # cada regla dice qué criterios la usan
+    umbrales = tomllib.loads(Path(config.RUTA_UMBRALES).read_text(encoding="utf-8"))["umbral"]
+    for u in umbrales:
+        assert f"`{u['id']}`" in doc, u["id"]
+        assert u.get("nota") and u.get("tr"), u["id"]
     assert "Por qué CSV" not in doc
 
 
@@ -174,3 +181,17 @@ def test_una_lista_propia_cambia_lo_que_detecta_el_modulo(pagina, servidor, tmp_
     con = pagina.evaluate(listas.cargar(config.RUTA_LISTAS, propio).para(host).aplicar(JS_TIEMPO))
     assert sin["extension"] == 0 and con["extension"] == 1
     assert Contexto(pagina, listas=listas.cargar(config.RUTA_LISTAS, propio)).listas is not None
+
+
+def test_un_umbral_se_ajusta_por_ambito_y_el_ultimo_gana(tmp_path):
+    base = tmp_path / "u.toml"
+    base.write_text('[[umbral]]\nid = "n"\nvalor = 80\n\n[[umbral]]\nid = "n"\nambito = "ejemplo.cl"\nvalor = 120\n', encoding="utf-8")
+    L = listas.cargar(base)
+    assert L.para("https://otro.cl").numero("n") == 80 and L.para("https://ejemplo.cl/x").numero("n") == 120
+    assert L.para("a.cl").aplicar("const X = {{num:n}};") == "const X = 80;"
+    with pytest.raises(listas.ErrorListas, match="no hay un umbral|No hay un umbral"):
+        L.para("a.cl").numero("otro")
+    malo = tmp_path / "m.toml"
+    malo.write_text('[[umbral]]\nid = "n"\nvalor = "mucho"\n', encoding="utf-8")
+    with pytest.raises(listas.ErrorListas, match="«valor» debe ser un número"):
+        listas.cargar(malo)

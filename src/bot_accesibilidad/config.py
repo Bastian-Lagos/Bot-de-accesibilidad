@@ -17,6 +17,7 @@ RUTA_AXE_ES = DATOS / "axe_es.json"
 RUTA_EXPLICACIONES = DATOS / "explicaciones_criterios.csv"  # descripciones para no expertos
 RUTA_CATEGORIAS = DATOS / "categorias_criterios.csv"  # A: solo juicio humano, B: parcial, C: automático
 RUTA_LISTAS = DATOS / "listas_deteccion.toml"  # palabras y patrones que el bot busca en el HTML
+RUTA_UMBRALES = DATOS / "umbrales_deteccion.toml"  # números ajustables de la detección (largos, máximos por página)
 LISTAS_PERSONALIZADAS = "listas_personalizadas.toml"  # archivo propio opcional, en la carpeta de trabajo
 RUTA_PROCEDIMIENTOS = DATOS / "procedimientos_revision.csv"  # cómo revisar a mano cada criterio
 RUTA_HERRAMIENTAS = DATOS / "herramientas_revision.csv"  # herramientas opcionales para la revisión manual
