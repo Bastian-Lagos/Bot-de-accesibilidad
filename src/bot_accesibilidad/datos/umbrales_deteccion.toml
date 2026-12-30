@@ -5,7 +5,7 @@
 
 [[umbral]]
 id = "max_candidatos_pagina"
-tr = ["TR-1", "TR-7", "TR-8", "TR-9", "TR-16", "TR-54", "TR-11"]
+tr = ["TR-1", "TR-7", "TR-8", "TR-9", "TR-16", "TR-54", "TR-11", "TR-29", "TR-55", "TR-56"]
 ambito = "*"
 valor = 10
 nota = "Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión."
@@ -93,4 +93,39 @@ tr = ["TR-54"]
 ambito = "*"
 valor = 4
 nota = "Cantidad de palabras de un texto alternativo a partir de la cual la imagen parece contener una frase."
+
+[[umbral]]
+id = "largo_max_encabezado"
+tr = ["TR-29"]
+ambito = "*"
+valor = 120
+nota = "Largo máximo (caracteres) de un encabezado antes de señalarlo por demasiado largo."
+
+[[umbral]]
+id = "largo_min_contexto_enlace"
+tr = ["TR-55"]
+ambito = "*"
+valor = 20
+nota = "Cantidad de caracteres de texto alrededor de un enlace (en su párrafo, ítem o celda) a partir de la cual se considera que su contexto lo explica."
+
+[[umbral]]
+id = "palabras_min_idioma"
+tr = ["TR-56"]
+ambito = "*"
+valor = 6
+nota = "Cantidad mínima de palabras de un pasaje para intentar reconocer su idioma."
+
+[[umbral]]
+id = "coincidencias_min_idioma"
+tr = ["TR-56"]
+ambito = "*"
+valor = 3
+nota = "Cantidad mínima de palabras comunes de otro idioma que debe tener un pasaje para señalarlo."
+
+[[umbral]]
+id = "proporcion_min_palabras_vacias_pct"
+tr = ["TR-56"]
+ambito = "*"
+valor = 20
+nota = "Porcentaje mínimo de las palabras del pasaje que deben ser comunes de otro idioma para señalarlo."
 

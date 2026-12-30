@@ -75,7 +75,8 @@ def _a_regex(tipo, valor):
     if tipo == "regex":
         return _plegar_regex(valor)
     texto = "".join(r"\s+" if c.isspace() else (_letra(c) if c.isalpha() else re.escape(c)) for c in valor)
-    return rf"\b(?:{texto})\b" if tipo == "palabra" else texto
+    # límites de palabra que reconocen letras con tilde (\b de JavaScript solo conoce ASCII y fallaría tras «í» o «ó»)
+    return rf"(?<![A-Za-zÀ-ÿ0-9_])(?:{texto})(?![A-Za-zÀ-ÿ0-9_])" if tipo == "palabra" else texto
 
 
 def _texto(valor, donde):

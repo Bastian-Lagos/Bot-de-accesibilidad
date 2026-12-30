@@ -1,4 +1,5 @@
-"""Pauta 2.4 (Navegable): TR-27 (orden del foco), TR-30 (foco visible) y TR-31 (apariencia mínima del foco).
+"""Pauta 2.4 (Navegable): TR-27 (orden del foco), TR-29 (encabezados y etiquetas), TR-30 (foco visible), TR-31 (apariencia mínima del foco)
+y TR-55 (propósito de los enlaces).
 
 TR-31 sigue la redacción de la guía SENADIS («apariencia de enfoque»: tamaño y contraste del indicador), que corresponde en WCAG 2.2
 final al criterio 2.4.13. El «foco no oscurecido» (2.4.11 final) no se evalúa aquí.
@@ -8,8 +9,9 @@ import re
 from bot_accesibilidad import config
 from bot_accesibilidad.analisis import color
 from bot_accesibilidad.analisis.contexto import Contexto
+from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
 
 MAX_HALLAZGOS = config.MAX_HALLAZGOS
 
@@ -168,3 +170,107 @@ def orden_del_foco(page, ctx=None):
                                      detalle=f"Sube {previa.rect['y'] - p.rect['y']:.0f} px respecto del elemento anterior (se señala sobre {config.FOCO_SALTO_ATRAS_PX} px)."))
         previa = p
     return "sin_infraccion", hs, True
+
+
+# ------------------------------------------------------------------ TR-29: encabezados y etiquetas
+_JS_AUX = r"""
+  const TOPE = {{num:max_candidatos_pagina}};
+  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  const norm = t => t.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const solo = (re, t) => t.replace(new RegExp(re.source, 'gi'), '').replace(/[\W_\d]+/g, '') === '';
+"""
+JS_ENCABEZADOS = "() => {" + JS_RUTA_UNICA + _JS_AUX + r"""
+  const GEN = {{lista:titulo_generico}}, ETQ = {{lista:etiqueta_generica}}, MAXH = {{num:largo_max_encabezado}};
+  const hs = [], campos = [], out = [];
+  for (const h of document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]')) {
+    const t = (h.innerText || h.textContent || '').trim().replace(/\s+/g, ' ');
+    if (!t || !vis(h)) continue;  // los vacíos los evalúa axe-core
+    hs.push({e: h, t, k: norm(t) + '|' + (h.getAttribute('aria-level') || h.tagName)});
+  }
+  const cuenta = {};
+  for (const h of hs) cuenta[h.k] = (cuenta[h.k] || 0) + 1;
+  for (const h of hs) {
+    if (out.length >= TOPE) break;
+    const motivos = [];
+    if (solo(GEN, h.t)) motivos.push('generico');
+    if (h.t.length > MAXH) motivos.push('largo');
+    if (cuenta[h.k] > 1) motivos.push('repetido:' + cuenta[h.k]);
+    if (motivos.length) out.push({tipo: 'encabezado', sel: ruta(h.e), html: h.e.outerHTML.slice(0, 300), texto: h.t.slice(0, 100), motivos});
+  }
+  const CAMPOS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]),select,textarea';
+  for (const e of document.querySelectorAll(CAMPOS)) {
+    if (!vis(e)) continue;
+    let t = [...(e.labels || [])].map(l => l.textContent).join(' ');
+    const lb = e.getAttribute('aria-labelledby');
+    if (!t.trim() && lb) t = lb.split(/\s+/).map(i => { const x = document.getElementById(i); return x ? x.textContent : ''; }).join(' ');
+    if (!t.trim()) t = e.getAttribute('aria-label') || e.title || '';
+    t = t.trim().replace(/\s+/g, ' ');
+    if (t) campos.push({e, t, k: norm(t), tipo: e.type});
+  }
+  const c2 = {};
+  for (const c of campos) if (!/radio|checkbox/.test(c.tipo)) c2[c.k] = (c2[c.k] || 0) + 1;
+  for (const c of campos) {
+    if (out.length >= TOPE) break;
+    const motivos = [];
+    if (solo(ETQ, c.t)) motivos.push('generico');
+    if (!/radio|checkbox/.test(c.tipo) && c2[c.k] > 1) motivos.push('repetido:' + c2[c.k]);
+    if (motivos.length) out.push({tipo: 'etiqueta', sel: ruta(c.e), html: c.e.outerHTML.slice(0, 300), texto: c.t.slice(0, 100), motivos});
+  }
+  return {n: hs.length + campos.length, out};
+}"""
+
+
+@criterio("TR-29")
+def encabezados_y_etiquetas(page, ctx=None):
+    """Además de los encabezados vacíos (axe-core), señala encabezados y etiquetas de campo que no describen nada («Título», «Campo»), encabezados muy
+    largos y textos idénticos repetidos en varios encabezados o campos, que no permiten distinguirlos. Una persona debe juzgar si describen su contenido."""
+    d = page.evaluate(listas_de(page, ctx).aplicar(JS_ENCABEZADOS))
+    if d["n"] == 0:
+        return "no_aplicable", []
+    que = {"generico": "es genérico y no describe el contenido", "largo": "es demasiado largo para ser un título"}
+    hs = []
+    for c in d["out"]:
+        razones = [que[m] if m in que else f"el mismo texto se repite {m.split(':')[1]} veces" for m in c["motivos"]]
+        nombre = "encabezado" if c["tipo"] == "encabezado" else "etiqueta de campo"
+        hs.append(nuevo_hallazgo("TR-29", "incompleto", f"El {nombre} «{c['texto']}» podría no describir su propósito", c["sel"], c["html"],
+                                 detalle=f"Este {nombre}: " + "; ".join(razones) + ".",
+                                 como_corregir="Escriba un texto que diga de qué trata la sección o qué se debe ingresar, y que se distinga de los demás."))
+    return "sin_infraccion", hs, True
+
+
+# ------------------------------------------------------------------ TR-55: propósito de los enlaces
+JS_ENLACES = "() => {" + JS_RUTA_UNICA + _JS_AUX + r"""
+  const GEN = {{lista:enlace_generico}}, MINC = {{num:largo_min_contexto_enlace}}, out = [], textos = {};
+  const enlaces = [...document.querySelectorAll('a[href]')].filter(vis).map(a => ({a, t: (a.innerText || a.textContent || '').trim().replace(/\s+/g, ' ')})).filter(x => x.t && x.t.length <= 200);
+  for (const x of enlaces) { const k = norm(x.t); (textos[k] = textos[k] || new Set()).add(x.a.href); }
+  for (const {a, t} of enlaces) {
+    if (out.length >= TOPE) break;
+    const generico = solo(GEN, t), url = /^(https?:\/\/|www\.)/i.test(t), k = norm(t);
+    const repetido = t.length <= 25 && textos[k].size > 1;
+    if (!generico && !url && !repetido) continue;
+    const etiquetado = !!(a.getAttribute('aria-label') || a.getAttribute('aria-labelledby') || a.getAttribute('aria-describedby') || (a.title && a.title.length > t.length));
+    const bloque = a.closest('li,p,td,th,dd,article,section,div'), resto = bloque ? (bloque.innerText || '').replace(t, '').trim().length : 0;
+    out.push({sel: ruta(a), html: a.outerHTML.slice(0, 300), texto: t.slice(0, 100), generico, url, repetido: repetido ? textos[k].size : 0, etiquetado, contexto: resto >= MINC});
+  }
+  return {n: enlaces.length, out};
+}"""
+
+
+@criterio("TR-55")
+def proposito_de_los_enlaces(page, ctx=None):
+    """Enlaces cuyo texto no dice adónde llevan («clic aquí», «leer más», una dirección web) o que se repiten con el mismo texto hacia destinos distintos.
+    Es infracción solo si se combinan los factores: texto genérico, sin nombre accesible ni descripción y sin texto alrededor que lo explique;
+    si hay contexto en el mismo párrafo, ítem o celda, o el enlace está etiquetado, queda para revisión (WCAG 2.4.4 lo admite)."""
+    d = page.evaluate(listas_de(page, ctx).aplicar(JS_ENLACES))
+    if d["n"] == 0:
+        return "no_aplicable", []
+    hs = []
+    for o in d["out"]:
+        firme = o["generico"] and not o["etiquetado"] and not o["contexto"]
+        razones = (["es un texto genérico"] if o["generico"] else []) + (["es una dirección web"] if o["url"] else []) + \
+                  ([f"el mismo texto lleva a {o['repetido']} destinos distintos"] if o["repetido"] else [])
+        hs.append(nuevo_hallazgo("TR-55", "violacion" if firme else "incompleto", f"El texto del enlace «{o['texto']}» no dice adónde lleva", o["sel"], o["html"],
+                                 detalle="El texto " + " y ".join(razones) + "." + (" No tiene texto alrededor ni nombre accesible que lo explique." if firme else
+                                         " Verifique si el contexto o el nombre accesible explican su destino."),
+                                 como_corregir="Escriba un texto que diga adónde lleva o qué hace (por ejemplo, «Descargar el formulario de postulación»), o agregue aria-label."))
+    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True

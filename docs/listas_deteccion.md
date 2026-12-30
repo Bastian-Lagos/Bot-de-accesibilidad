@@ -306,11 +306,67 @@ Criterios: TR-54
 
 banner; titulo; texto; slogan; cartel; afiche; infografia; boton; btn; leyenda; encabezado; header; portada (frase)
 
+### `titulo_generico`
+
+Palabras que, solas, no describen el contenido que introduce un encabezado. Un encabezado formado solo por ellas se señala.
+
+Criterios: TR-29
+
+inicio; titulo; sin titulo; subtitulo; encabezado; header; heading; title; untitled; contenido; informacion; texto; seccion; nuevo; pagina (palabra)
+
+### `etiqueta_generica`
+
+Palabras que, solas, no dicen qué se debe ingresar en un campo. Una etiqueta formada solo por ellas se señala.
+
+Criterios: TR-29
+
+campo; texto; ingrese; escriba; input; field; dato; datos; label; etiqueta; valor; completar (palabra)
+
+### `enlace_generico`
+
+Palabras de un enlace que, solas, no dicen adónde lleva. Un enlace formado solo por ellas se señala.
+
+Criterios: TR-55
+
+aqui; aca; clic; click; haga; hacer; pulse; presione; mas; leer; ver; informacion; saber; link; enlace; vinculo; continuar; descargar; here; more; read; detalle; detalles; ir (palabra)
+
+### `palabras_vacias_es`
+
+Palabras muy comunes del español, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.
+
+Criterios: TR-56
+
+el; la; los; las; de; del; que; y; en; un; una; por; con; para; se; su; sus; al; es; son; como; mas; pero; sobre; este; esta; estos; estas; todos; entre; cuando; puede; pueden (palabra)
+
+### `palabras_vacias_en`
+
+Palabras muy comunes del inglés, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.
+
+Criterios: TR-56
+
+the; and; of; to; in; is; for; that; with; on; are; this; you; your; from; by; as; at; be; or; an; it; will; can; have; has; not; all; our; we (palabra)
+
+### `palabras_vacias_pt`
+
+Palabras muy comunes del portugués, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.
+
+Criterios: TR-56
+
+o; a; os; as; de; do; da; dos; das; que; e; em; um; uma; para; com; nao; por; se; seu; sua; como; mais; mas; ao; sao; voce; nos (palabra)
+
+### `palabras_vacias_fr`
+
+Palabras muy comunes del francés, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.
+
+Criterios: TR-56
+
+le; la; les; de; du; des; et; en; un; une; pour; que; qui; dans; est; sont; avec; sur; par; pas; au; aux; vous; nous; ce; cette; ou; plus (palabra)
+
 ## Umbrales actuales
 
 | Umbral | Valor | Criterios | Qué controla |
 |---|---|---|---|
-| `max_candidatos_pagina` | 10 | TR-1, TR-7, TR-8, TR-9, TR-16, TR-54, TR-11 | Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión. |
+| `max_candidatos_pagina` | 10 | TR-1, TR-7, TR-8, TR-9, TR-16, TR-54, TR-11, TR-29, TR-55, TR-56 | Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión. |
 | `tamano_min_imagen_px` | 24 | TR-1 | Ancho y alto mínimos (px) de una imagen para revisar su texto alternativo; las más pequeñas suelen ser decorativas. |
 | `largo_max_texto_corto` | 80 | TR-7 | Largo máximo (caracteres) de un texto para considerarlo un posible título. |
 | `razon_tamano_titulo_falso` | 1.25 | TR-7 | Un texto es candidato a título si su letra es al menos esta cantidad de veces la del texto base. |
@@ -323,3 +379,8 @@ banner; titulo; texto; slogan; cartel; afiche; infografia; boton; btn; leyenda; 
 | `alto_min_recorte_px` | 4 | TR-14, TR-17 | Texto que sobresale al menos esta cantidad de px de su contenedor se considera recortado. |
 | `razon_contraste_componentes` | 3 | TR-16 | Contraste mínimo (razón) que exige WCAG entre un componente y el fondo. |
 | `palabras_min_alt_imagen_texto` | 4 | TR-54 | Cantidad de palabras de un texto alternativo a partir de la cual la imagen parece contener una frase. |
+| `largo_max_encabezado` | 120 | TR-29 | Largo máximo (caracteres) de un encabezado antes de señalarlo por demasiado largo. |
+| `largo_min_contexto_enlace` | 20 | TR-55 | Cantidad de caracteres de texto alrededor de un enlace (en su párrafo, ítem o celda) a partir de la cual se considera que su contexto lo explica. |
+| `palabras_min_idioma` | 6 | TR-56 | Cantidad mínima de palabras de un pasaje para intentar reconocer su idioma. |
+| `coincidencias_min_idioma` | 3 | TR-56 | Cantidad mínima de palabras comunes de otro idioma que debe tener un pasaje para señalarlo. |
+| `proporcion_min_palabras_vacias_pct` | 20 | TR-56 | Porcentaje mínimo de las palabras del pasaje que deben ser comunes de otro idioma para señalarlo. |

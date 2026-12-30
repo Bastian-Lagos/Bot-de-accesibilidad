@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.6] - 2026-12-29
+
+### Agregado
+- Lote 2b de los módulos propios: refinamientos de encabezados, enlaces e idioma, con listas y umbrales editables.
+  - TR-29: además de los encabezados vacíos (axe-core), señala encabezados y etiquetas de campo genéricos, encabezados demasiado largos y textos idénticos repetidos (candidatos a revisión).
+  - TR-55: enlaces genéricos («clic aquí», «leer más»), direcciones web usadas como texto y el mismo texto hacia destinos distintos. Es infracción solo si el texto es genérico y además no hay nombre accesible ni texto alrededor que lo explique; en los demás casos queda a revisión.
+  - TR-56: pasajes escritos en otro idioma que el declarado (español, inglés, portugués y francés) y sin marcar, reconocidos por sus palabras más comunes (candidatos a revisión).
+- Nuevas listas: `titulo_generico`, `etiqueta_generica`, `enlace_generico` y `palabras_vacias_es`, `_en`, `_pt` y `_fr`; nuevos umbrales: `largo_max_encabezado`, `largo_min_contexto_enlace`, `palabras_min_idioma`, `coincidencias_min_idioma` y `proporcion_min_palabras_vacias_pct`.
+- Pruebas de este grupo de criterios en `tests/test_lote2b.py`; `docs/criterios_implementados.md` marca con 🔎 los criterios nuevos y ampliados.
+
+### Corregido
+- Las listas de tipo `palabra` no reconocían el final de una palabra terminada en una letra con tilde («aquí», «información»), porque el límite de palabra de JavaScript solo conoce letras ASCII. Ahora los límites reconocen letras con tilde, tanto en Python como en JavaScript.
+
 ## [0.1.5] - 2026-12-29
 
 ### Agregado

@@ -536,3 +536,236 @@ valores = [
   'portada',
 ]
 
+[[regla]]
+id = "titulo_generico"
+tr = ["TR-29"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras que, solas, no describen el contenido que introduce un encabezado. Un encabezado formado solo por ellas se señala.'
+valores = [
+  'inicio',
+  'titulo',
+  'sin titulo',
+  'subtitulo',
+  'encabezado',
+  'header',
+  'heading',
+  'title',
+  'untitled',
+  'contenido',
+  'informacion',
+  'texto',
+  'seccion',
+  'nuevo',
+  'pagina',
+]
+
+[[regla]]
+id = "etiqueta_generica"
+tr = ["TR-29"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras que, solas, no dicen qué se debe ingresar en un campo. Una etiqueta formada solo por ellas se señala.'
+valores = [
+  'campo',
+  'texto',
+  'ingrese',
+  'escriba',
+  'input',
+  'field',
+  'dato',
+  'datos',
+  'label',
+  'etiqueta',
+  'valor',
+  'completar',
+]
+
+[[regla]]
+id = "enlace_generico"
+tr = ["TR-55"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras de un enlace que, solas, no dicen adónde lleva. Un enlace formado solo por ellas se señala.'
+valores = [
+  'aqui',
+  'aca',
+  'clic',
+  'click',
+  'haga',
+  'hacer',
+  'pulse',
+  'presione',
+  'mas',
+  'leer',
+  'ver',
+  'informacion',
+  'saber',
+  'link',
+  'enlace',
+  'vinculo',
+  'continuar',
+  'descargar',
+  'here',
+  'more',
+  'read',
+  'detalle',
+  'detalles',
+  'ir',
+]
+
+[[regla]]
+id = "palabras_vacias_es"
+tr = ["TR-56"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras muy comunes del español, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.'
+valores = [
+  'el',
+  'la',
+  'los',
+  'las',
+  'de',
+  'del',
+  'que',
+  'y',
+  'en',
+  'un',
+  'una',
+  'por',
+  'con',
+  'para',
+  'se',
+  'su',
+  'sus',
+  'al',
+  'es',
+  'son',
+  'como',
+  'mas',
+  'pero',
+  'sobre',
+  'este',
+  'esta',
+  'estos',
+  'estas',
+  'todos',
+  'entre',
+  'cuando',
+  'puede',
+  'pueden',
+]
+
+[[regla]]
+id = "palabras_vacias_en"
+tr = ["TR-56"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras muy comunes del inglés, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.'
+valores = [
+  'the',
+  'and',
+  'of',
+  'to',
+  'in',
+  'is',
+  'for',
+  'that',
+  'with',
+  'on',
+  'are',
+  'this',
+  'you',
+  'your',
+  'from',
+  'by',
+  'as',
+  'at',
+  'be',
+  'or',
+  'an',
+  'it',
+  'will',
+  'can',
+  'have',
+  'has',
+  'not',
+  'all',
+  'our',
+  'we',
+]
+
+[[regla]]
+id = "palabras_vacias_pt"
+tr = ["TR-56"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras muy comunes del portugués, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.'
+valores = [
+  'o',
+  'a',
+  'os',
+  'as',
+  'de',
+  'do',
+  'da',
+  'dos',
+  'das',
+  'que',
+  'e',
+  'em',
+  'um',
+  'uma',
+  'para',
+  'com',
+  'nao',
+  'por',
+  'se',
+  'seu',
+  'sua',
+  'como',
+  'mais',
+  'mas',
+  'ao',
+  'sao',
+  'voce',
+  'nos',
+]
+
+[[regla]]
+id = "palabras_vacias_fr"
+tr = ["TR-56"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras muy comunes del francés, usadas para reconocer el idioma de un pasaje. No son un diccionario: solo sirven para comparar idiomas.'
+valores = [
+  'le',
+  'la',
+  'les',
+  'de',
+  'du',
+  'des',
+  'et',
+  'en',
+  'un',
+  'une',
+  'pour',
+  'que',
+  'qui',
+  'dans',
+  'est',
+  'sont',
+  'avec',
+  'sur',
+  'par',
+  'pas',
+  'au',
+  'aux',
+  'vous',
+  'nous',
+  'ce',
+  'cette',
+  'ou',
+  'plus',
+]
+

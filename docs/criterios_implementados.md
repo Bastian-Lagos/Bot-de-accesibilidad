@@ -1,7 +1,7 @@
 # Criterios que el bot evalúa hoy
 
 Son **45 de los 60** criterios de la matriz. Los otros 15 aún no tienen ninguna evaluación y salen en el reporte como
-«sin evaluación automática disponible». ★ = revisado y corregido en 0.1.1 · 🆕 = nuevo o ampliado en 0.1.2 (lote 1: teclado y foco) · 🎬 = nuevo o ampliado en 0.1.3 (lote 3: multimedia, tiempo y movimiento) · 🧩 = nuevo o ampliado en 0.1.5 (lote 2: presentación y estructura).
+«sin evaluación automática disponible». ★ = revisado y corregido en 0.1.1 · 🆕 = nuevo o ampliado en 0.1.2 (lote 1: teclado y foco) · 🎬 = nuevo o ampliado en 0.1.3 (lote 3: multimedia, tiempo y movimiento) · 🧩 = nuevo o ampliado en 0.1.5 (lote 2: presentación y estructura) · 🔎 = nuevo o ampliado en 0.1.6 (lote 2b: encabezados, enlaces e idioma).
 
 **Cómo leer la tabla.** «Vía en la matriz» es lo que dice tu matriz; «Cómo se evalúa hoy» es lo que realmente ejecuta el bot.
 Cuando difieren (por ejemplo TR-37), conviene actualizar la matriz. «Qué no verifica» sale también en el reporte, en la sección
@@ -37,7 +37,7 @@ Cuando difieren (por ejemplo TR-37), conviene actualizar la matriz. «Qué no ve
 | TR-25 | 2.4.1 Accesos directos (evitar bloques) | A | axe-core parcial | axe-core: `bypass` | Verifica que exista un mecanismo de salto, no que funcione bien. |
 | TR-26 | 2.4.2 Título de la página | A | axe-core directo | axe-core: `document-title` | Verifica que exista un título, no que sea descriptivo. |
 | TR-27 🆕 | 2.4.3 Orden del foco | A | Módulo propio | módulo propio | El orden lógico es un juicio humano: el bot solo señala tabindex positivo y retrocesos grandes del foco. |
-| TR-29 | 2.4.6 Encabezados y etiquetas | AA | axe-core parcial + manual | axe-core: `empty-heading` | Solo detecta títulos vacíos; la calidad de títulos y etiquetas es revisión manual. |
+| TR-29 🔎 | 2.4.6 Encabezados y etiquetas | AA | axe-core parcial + manual | axe-core: `empty-heading` | Axe-core detecta los encabezados vacíos. El bot además señala encabezados y etiquetas de campo genéricos («Título», «Campo»), encabezados muy largos y textos idénticos repetidos; no puede juzgar si un texto describe bien su contenido. |
 | TR-30 🆕 | 2.4.7 Visibilidad del foco | AA | Módulo propio | módulo propio | Compara estilos CSS antes y después de enfocar; un indicador dibujado de otra forma (imagen, script) podría no detectarse. |
 | TR-31 🆕 | 2.4.11 Apariencia de enfoque (mínimo) | AA | Módulo propio | módulo propio | Mide contorno, sombra y borde definidos por la página; el indicador del navegador se da por válido y los cambios solo de color quedan por revisar. |
 | TR-34 | 2.5.3 Etiqueta en el nombre | A | axe-core parcial | axe-core: `label-content-name-mismatch` | Regla experimental: compara el nombre accesible con el texto visible. |
@@ -50,8 +50,8 @@ Cuando difieren (por ejemplo TR-37), conviene actualizar la matriz. «Qué no ve
 | TR-51 | 4.1.2 Nombre, función, valor | A | axe-core directo | axe-core: `area-alt`, `aria-allowed-attr`, `aria-braille-equivalent`, `aria-command-name`, `aria-conditional-attr`, `aria-deprecated-role`, `aria-hidden-body`, `aria-hidden-focus`, `aria-input-field-name`, `aria-prohibited-attr`, `aria-required-attr`, `aria-roles`, `aria-toggle-field-name`, `aria-tooltip-name`, `aria-valid-attr`, `aria-valid-attr-value`, `button-name`, `duplicate-id-aria`, `frame-title`, `frame-title-unique`, `input-button-name`, `input-image-alt`, `label`, `link-name`, `nested-interactive`, `select-name`, `summary-name` | No evalúa si el nombre es adecuado, solo que exista y sea válido. |
 | TR-53 | 1.3.5 Identificar el propósito de la entrada | AA | axe-core directo | axe-core: `autocomplete-valid` | Valida el valor de autocomplete; no que esté donde corresponde. |
 | TR-54 🧩 | 1.4.5 Imágenes de texto | AA | Modulo propio + Verificacion Manual | módulo propio | Señala imágenes que probablemente contienen texto por su texto alternativo o nombre de archivo, y textos reemplazados por imágenes de fondo; no lee el contenido de la imagen. |
-| TR-55 | 2.4.4 Propósito de los enlaces (de acuerdo con el contexto) | A | axe-core parcial + manual | axe-core: `area-alt`, `link-name` | Solo enlaces sin nombre; no detecta textos poco descriptivos como «clic aquí». |
-| TR-56 | 3.1.2 Idioma de las partes | AA | axe-core parcial + manual | axe-core: `valid-lang` | No detecta fragmentos en otro idioma sin marcar. |
+| TR-55 🔎 | 2.4.4 Propósito de los enlaces (de acuerdo con el contexto) | A | axe-core parcial + manual | axe-core: `area-alt`, `link-name` | Axe-core detecta enlaces sin nombre. El bot además señala enlaces genéricos («clic aquí», «leer más»), direcciones web usadas como texto y el mismo texto hacia destinos distintos; considera el texto alrededor y el nombre accesible, pero no verifica el destino real. |
+| TR-56 🔎 | 3.1.2 Idioma de las partes | AA | axe-core parcial + manual | axe-core: `valid-lang` | Reconoce pasajes en inglés, portugués o francés dentro de una página en español (y al revés) por sus palabras más comunes; no detecta otros idiomas ni pasajes muy cortos, y no distingue nombres propios largos. |
 | TR-58 ★ | 1.4.6 Contraste (mejorado) | AAA | axe-core directo | axe-core: `color-contrast (AA ⇒ AAA)`, `color-contrast-enhanced` | Igual que TR-13, con el umbral de 7:1. |
 | TR-59 🆕 | 2.1.3 Teclado (sin excepción) | AAA | Módulo propio | axe-core: `scrollable-region-focusable`; módulo propio | Igual que TR-19, sin excepciones. |
 | TR-60 ★ | 2.5.5 Tamaño objetivo | AAA | Módulo propio | módulo propio | No evalúa las excepciones «equivalente» ni «esencial». |

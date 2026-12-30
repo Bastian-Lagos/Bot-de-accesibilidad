@@ -144,7 +144,7 @@ def test_los_modulos_solo_usan_listas_que_existen_y_no_esconden_palabras():
     for ruta in (RAIZ / "analisis" / "modulos").rglob("*.py"):
         codigo = ruta.read_text(encoding="utf-8")
         usadas |= {m.group(2) for m in re.finditer(r"\{\{(lista|pares):([a-z_]+)\}\}", codigo)}
-        usadas |= set(re.findall(r'regex\("([a-z_]+)"\)', codigo))
+        usadas |= set(re.findall(r'regex\("([a-z_]+)"\)', codigo)) | set(re.findall(r'"(palabras_vacias_[a-z]{2})"', codigo))
         usados |= {m.group(1) for m in re.finditer(r"\{\{num:([a-z_0-9]+)\}\}", codigo)} | set(re.findall(r'numero\("([a-z_0-9]+)"\)', codigo))
         # salvaguarda: ninguna expresión con palabras en español/inglés debe volver a escribirse dentro del código
         assert not re.search(r"=\s*/[^/\n]*(paus|transcrip|sesi|en vivo|silenci)[^/\n]*/[a-z]*;", codigo), ruta.name
@@ -195,3 +195,11 @@ def test_un_umbral_se_ajusta_por_ambito_y_el_ultimo_gana(tmp_path):
     malo.write_text('[[umbral]]\nid = "n"\nvalor = "mucho"\n', encoding="utf-8")
     with pytest.raises(listas.ErrorListas, match="«valor» debe ser un número"):
         listas.cargar(malo)
+
+
+@pytest.mark.navegador
+def test_una_palabra_que_termina_en_letra_con_tilde_coincide_entera_en_python_y_en_javascript(pagina, tmp_path):
+    L = listas.cargar(_toml(tmp_path / "l.toml", [("p", "palabra", ["aquí", "más información"], "*", "agregar")])).para("a.cl")
+    assert L.regex("p").search("Haga clic aquí") and L.regex("p").search("MAS INFORMACION") and not L.regex("p").search("aquíes")
+    assert not L.regex("p").search("paraquí") and L.regex("p").search("(aquí)")
+    assert pagina.evaluate(L.aplicar("() => [{{lista:p}}.test('Haga clic aquí'), {{lista:p}}.test('aquíes'), {{lista:p}}.test('Más información')]")) == [True, False, True]
