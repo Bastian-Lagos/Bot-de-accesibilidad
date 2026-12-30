@@ -30,7 +30,7 @@ cli / ejecucion ──► rastreo ──► analisis ──► (modulos)
 
 ## Módulos propios: por qué una pauta por archivo
 
-De los 60 criterios de la matriz, 45 requieren módulo propio: 17 en Perceptible, 17 en Operable, 10 en Comprensible y 1 en Robusto.
+De los 60 criterios de la matriz, 56 tienen hoy alguna evaluación automática (módulos propios y axe-core); ver `docs/criterios_implementados.md`.
 Un archivo por principio concentraría unas 17 funciones (con ayudantes compartidos, como la navegación por teclado) en cada uno;
 un archivo por criterio sumaría más de 40 archivos. Agrupar por **pauta** deja entre 1 y 8 criterios por archivo, coincide con la
 columna «Fuente» de la matriz (`Pauta x.y`) y mantiene juntos los ayudantes de criterios hermanos.

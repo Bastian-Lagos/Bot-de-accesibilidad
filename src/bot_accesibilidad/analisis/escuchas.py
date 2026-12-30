@@ -7,13 +7,14 @@ largos (20 s o más) con un fragmento de su código, que sirven para detectar l�
 JS_INIT_ESCUCHAS = r"""(() => {
   if (window.__botEscuchas) return;
   const reg = [], TIPOS = new Set(['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend',
-    'keydown', 'keypress', 'keyup', 'change', 'input', 'dragstart', 'devicemotion', 'deviceorientation']);
-  window.__botEscuchas = reg;  // [tipo, objetivo, fragmento del código (solo change/input)]
+    'keydown', 'keypress', 'keyup', 'change', 'input', 'dragstart', 'devicemotion', 'deviceorientation', 'gesturestart', 'gesturechange',
+    'touchmove', 'paste', 'drop']), CON_CODIGO = new Set(['change', 'input', 'mousedown', 'pointerdown', 'touchstart', 'paste']);
+  window.__botEscuchas = reg;  // [tipo, objetivo, fragmento del código (solo change, input, mousedown, pointerdown, touchstart y paste)]
   const original = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (tipo, ...resto) {
     try {
       if (reg.length < 8000 && TIPOS.has(tipo))
-        reg.push([tipo, this, (tipo === 'change' || tipo === 'input') ? String(resto[0]).slice(0, 300) : '']);
+        reg.push([tipo, this, CON_CODIGO.has(tipo) ? String(resto[0]).slice(0, 300) : '']);
     } catch (e) {}
     return original.call(this, tipo, ...resto);
   };

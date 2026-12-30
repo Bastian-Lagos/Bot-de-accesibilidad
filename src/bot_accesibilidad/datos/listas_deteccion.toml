@@ -769,3 +769,257 @@ valores = [
   'plus',
 ]
 
+[[regla]]
+id = "visor_gestos"
+tr = ["TR-32"]
+ambito = "*"
+tipo = "regex"
+nota = 'Nombres de clase, identificador o dirección de mapas y visores que se manejan con gestos de varios dedos o de arrastre (zoom con dos dedos, deslizar).'
+valores = [
+  'leaflet',
+  'mapbox',
+  'ol-viewport',
+  'gm-style',
+  'openstreetmap',
+  'google\.com/maps',
+  'maps\.google',
+  'arcgis',
+  'swiper',
+  'carousel',
+  'slick',
+  'owl-carousel',
+  'glide',
+  'splide',
+]
+
+[[regla]]
+id = "control_alternativo"
+tr = ["TR-32", "TR-36"]
+ambito = "*"
+tipo = "regex"
+nota = 'Texto o clase de los controles que ofrecen una alternativa a un gesto: botones de acercar, alejar, siguiente, anterior, subir o bajar.'
+valores = [
+  'zoom',
+  'acercar',
+  'alejar',
+  'siguiente',
+  'anterior',
+  'next',
+  'prev',
+  'previous',
+  'arriba',
+  'abajo',
+  'subir',
+  'bajar',
+  'mover',
+  '\+',
+  '−',
+]
+
+[[regla]]
+id = "codigo_accion_puntero"
+tr = ["TR-33"]
+ambito = "*"
+tipo = "regex"
+nota = 'Fragmentos de código que ejecutan una acción: navegar, enviar, abrir, descargar o activar algo.'
+valores = [
+  'location',
+  '\.href',
+  'submit\(',
+  '\.click\(',
+  'window\.open',
+  'fetch\(',
+  'XMLHttpRequest',
+  'navigate',
+  '\.play\(',
+  'download',
+  'dispatchEvent',
+]
+
+[[regla]]
+id = "movimiento_dispositivo"
+tr = ["TR-35"]
+ambito = "*"
+tipo = "regex"
+nota = 'Código que reacciona al movimiento del dispositivo (agitar, inclinar).'
+valores = [
+  'DeviceMotionEvent',
+  'devicemotion',
+  'deviceorientation',
+  'DeviceOrientationEvent',
+  'shake',
+  'shake\.js',
+  'accelerometer',
+]
+
+[[regla]]
+id = "arrastre"
+tr = ["TR-36"]
+ambito = "*"
+tipo = "regex"
+nota = 'Nombres de clase o identificador de componentes que se operan arrastrando (listas ordenables, deslizadores, tableros).'
+valores = [
+  'sortable',
+  'draggable',
+  'drag-?drop',
+  'dnd',
+  'slider-handle',
+  'ui-slider',
+  'noui',
+  'range-slider',
+  'reorder',
+  'kanban',
+  'dropzone',
+]
+
+[[regla]]
+id = "indicacion_formato"
+tr = ["TR-46"]
+ambito = "*"
+tipo = "frase"
+nota = 'Palabras que indican que se explica el formato esperado de un dato.'
+valores = [
+  'formato',
+  'ejemplo',
+  'ej.',
+  'dd/mm',
+  'aaaa',
+  'sin puntos',
+  'sin guion',
+  'con guion',
+  'solo numeros',
+  'hasta',
+  'minimo',
+  'maximo',
+  'caracteres',
+  '@',
+]
+
+[[regla]]
+id = "transaccion_sensible"
+tr = ["TR-47"]
+ambito = "*"
+tipo = "frase"
+nota = 'Palabras de formularios con consecuencias legales, financieras o de datos (pagos, contratos, declaraciones, eliminación de datos).'
+valores = [
+  'pago',
+  'pagar',
+  'transferencia',
+  'compra',
+  'contrato',
+  'firma',
+  'firmar',
+  'declaracion jurada',
+  'postulacion',
+  'postular',
+  'eliminar cuenta',
+  'borrar cuenta',
+  'anular',
+  'desistimiento',
+  'donacion',
+  'inscripcion',
+  'renuncia',
+  'solicitud de',
+  'cambiar clave',
+  'cambio de clave',
+]
+
+[[regla]]
+id = "confirmacion_transaccion"
+tr = ["TR-47"]
+ambito = "*"
+tipo = "frase"
+nota = 'Palabras que indican un paso o una casilla de verificación o confirmación antes de completar una operación.'
+valores = [
+  'confirmar',
+  'confirmo',
+  'acepto',
+  'declaro',
+  'certifico',
+  'conforme',
+  'revisar',
+  'revise',
+  'resumen',
+  'verificar',
+  'estoy de acuerdo',
+  'deshacer',
+  'cancelar',
+]
+
+[[regla]]
+id = "captcha"
+tr = ["TR-48"]
+ambito = "*"
+tipo = "regex"
+nota = 'Nombres de clase, identificador o dirección de pruebas de verificación humana (CAPTCHA), que suelen exigir una prueba cognitiva.'
+valores = [
+  'recaptcha',
+  'hcaptcha',
+  'captcha',
+  'turnstile',
+  'arkose',
+  'funcaptcha',
+]
+
+[[regla]]
+id = "entrada_redundante"
+tr = ["TR-49"]
+ambito = "*"
+tipo = "frase"
+nota = 'Textos de etiqueta que piden repetir un dato ya ingresado.'
+valores = [
+  'confirme su',
+  'confirmar correo',
+  'confirmar email',
+  'confirmar contrasena',
+  'confirmar clave',
+  'repita',
+  'repetir',
+  'reingrese',
+  'vuelva a ingresar',
+  'vuelva a escribir',
+  'ingrese nuevamente',
+  'reescriba',
+]
+
+[[regla]]
+id = "mensaje_estado"
+tr = ["TR-52"]
+ambito = "*"
+tipo = "frase"
+nota = 'Frases típicas de mensajes de estado que deberían anunciarse sin recibir el foco (envío, guardado, carga, resultados).'
+valores = [
+  'se ha enviado',
+  'se envio',
+  'enviado con exito',
+  'enviado correctamente',
+  'guardado',
+  'cargando',
+  'no se encontraron resultados',
+  'sin resultados',
+  'resultados encontrados',
+  'correctamente',
+  'su mensaje',
+  'operacion exitosa',
+  'procesando',
+  'error al',
+]
+
+[[regla]]
+id = "contenedor_mensaje"
+tr = ["TR-52"]
+ambito = "*"
+tipo = "regex"
+nota = 'Nombres de clase o identificador de contenedores de avisos: toasts, notificaciones y alertas.'
+valores = [
+  'toast',
+  'snackbar',
+  'notif',
+  'alert',
+  'flash',
+  'aviso',
+  'mensaje-',
+  'message-',
+  'status-msg',
+]
+

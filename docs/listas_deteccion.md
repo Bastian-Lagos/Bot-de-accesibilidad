@@ -362,11 +362,107 @@ Criterios: TR-56
 
 le; la; les; de; du; des; et; en; un; une; pour; que; qui; dans; est; sont; avec; sur; par; pas; au; aux; vous; nous; ce; cette; ou; plus (palabra)
 
+### `visor_gestos`
+
+Nombres de clase, identificador o dirección de mapas y visores que se manejan con gestos de varios dedos o de arrastre (zoom con dos dedos, deslizar).
+
+Criterios: TR-32
+
+leaflet; mapbox; ol-viewport; gm-style; openstreetmap; google\.com/maps; maps\.google; arcgis; swiper; carousel; slick; owl-carousel; glide; splide (regex)
+
+### `control_alternativo`
+
+Texto o clase de los controles que ofrecen una alternativa a un gesto: botones de acercar, alejar, siguiente, anterior, subir o bajar.
+
+Criterios: TR-32, TR-36
+
+zoom; acercar; alejar; siguiente; anterior; next; prev; previous; arriba; abajo; subir; bajar; mover; \+; − (regex)
+
+### `codigo_accion_puntero`
+
+Fragmentos de código que ejecutan una acción: navegar, enviar, abrir, descargar o activar algo.
+
+Criterios: TR-33
+
+location; \.href; submit\(; \.click\(; window\.open; fetch\(; XMLHttpRequest; navigate; \.play\(; download; dispatchEvent (regex)
+
+### `movimiento_dispositivo`
+
+Código que reacciona al movimiento del dispositivo (agitar, inclinar).
+
+Criterios: TR-35
+
+DeviceMotionEvent; devicemotion; deviceorientation; DeviceOrientationEvent; shake; shake\.js; accelerometer (regex)
+
+### `arrastre`
+
+Nombres de clase o identificador de componentes que se operan arrastrando (listas ordenables, deslizadores, tableros).
+
+Criterios: TR-36
+
+sortable; draggable; drag-?drop; dnd; slider-handle; ui-slider; noui; range-slider; reorder; kanban; dropzone (regex)
+
+### `indicacion_formato`
+
+Palabras que indican que se explica el formato esperado de un dato.
+
+Criterios: TR-46
+
+formato; ejemplo; ej.; dd/mm; aaaa; sin puntos; sin guion; con guion; solo numeros; hasta; minimo; maximo; caracteres; @ (frase)
+
+### `transaccion_sensible`
+
+Palabras de formularios con consecuencias legales, financieras o de datos (pagos, contratos, declaraciones, eliminación de datos).
+
+Criterios: TR-47
+
+pago; pagar; transferencia; compra; contrato; firma; firmar; declaracion jurada; postulacion; postular; eliminar cuenta; borrar cuenta; anular; desistimiento; donacion; inscripcion; renuncia; solicitud de; cambiar clave; cambio de clave (frase)
+
+### `confirmacion_transaccion`
+
+Palabras que indican un paso o una casilla de verificación o confirmación antes de completar una operación.
+
+Criterios: TR-47
+
+confirmar; confirmo; acepto; declaro; certifico; conforme; revisar; revise; resumen; verificar; estoy de acuerdo; deshacer; cancelar (frase)
+
+### `captcha`
+
+Nombres de clase, identificador o dirección de pruebas de verificación humana (CAPTCHA), que suelen exigir una prueba cognitiva.
+
+Criterios: TR-48
+
+recaptcha; hcaptcha; captcha; turnstile; arkose; funcaptcha (regex)
+
+### `entrada_redundante`
+
+Textos de etiqueta que piden repetir un dato ya ingresado.
+
+Criterios: TR-49
+
+confirme su; confirmar correo; confirmar email; confirmar contrasena; confirmar clave; repita; repetir; reingrese; vuelva a ingresar; vuelva a escribir; ingrese nuevamente; reescriba (frase)
+
+### `mensaje_estado`
+
+Frases típicas de mensajes de estado que deberían anunciarse sin recibir el foco (envío, guardado, carga, resultados).
+
+Criterios: TR-52
+
+se ha enviado; se envio; enviado con exito; enviado correctamente; guardado; cargando; no se encontraron resultados; sin resultados; resultados encontrados; correctamente; su mensaje; operacion exitosa; procesando; error al (frase)
+
+### `contenedor_mensaje`
+
+Nombres de clase o identificador de contenedores de avisos: toasts, notificaciones y alertas.
+
+Criterios: TR-52
+
+toast; snackbar; notif; alert; flash; aviso; mensaje-; message-; status-msg (regex)
+
 ## Umbrales actuales
 
 | Umbral | Valor | Criterios | Qué controla |
 |---|---|---|---|
-| `max_candidatos_pagina` | 10 | TR-1, TR-7, TR-8, TR-9, TR-16, TR-54, TR-11, TR-29, TR-55, TR-56 | Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión. |
+| `max_candidatos_pagina` | 10 | TR-1, TR-7, TR-8, TR-9, TR-16, TR-54, TR-11, TR-29, TR-55, TR-56, TR-32, TR-33, TR-35, TR-36, TR-44, TR-46, TR-47, TR-48, TR-49, TR-52, TR-57 | Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión. |
 | `tamano_min_imagen_px` | 24 | TR-1 | Ancho y alto mínimos (px) de una imagen para revisar su texto alternativo; las más pequeñas suelen ser decorativas. |
 | `largo_max_texto_corto` | 80 | TR-7 | Largo máximo (caracteres) de un texto para considerarlo un posible título. |
 | `razon_tamano_titulo_falso` | 1.25 | TR-7 | Un texto es candidato a título si su letra es al menos esta cantidad de veces la del texto base. |
@@ -384,3 +480,4 @@ le; la; les; de; du; des; et; en; un; une; pour; que; qui; dans; est; sont; avec
 | `palabras_min_idioma` | 6 | TR-56 | Cantidad mínima de palabras de un pasaje para intentar reconocer su idioma. |
 | `coincidencias_min_idioma` | 3 | TR-56 | Cantidad mínima de palabras comunes de otro idioma que debe tener un pasaje para señalarlo. |
 | `proporcion_min_palabras_vacias_pct` | 20 | TR-56 | Porcentaje mínimo de las palabras del pasaje que deben ser comunes de otro idioma para señalarlo. |
+| `largo_max_mensaje_estado` | 120 | TR-52 | Largo máximo (caracteres) de un texto para considerarlo un posible mensaje de estado. |

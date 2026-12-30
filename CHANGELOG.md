@@ -2,6 +2,26 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.7] - 2026-12-30
+
+### Agregado
+- Lote 4 de los módulos propios: puntero y formularios, con listas y umbrales editables. Ya son 56 los criterios evaluados. Ninguno envía formularios, escribe en campos, hace clic ni arrastra: todo se lee del código y de los estilos de la página, y lo que exige actuar queda a revisión con su procedimiento.
+  - TR-32: mapas, carruseles y visores que se manejan con gestos, sin botones de acercar, alejar, siguiente o anterior (candidatos).
+  - TR-33: acciones que se ejecutan al presionar (mousedown, pointerdown, touchstart) sin escucha al soltar (candidatos).
+  - TR-35: funciones que se activan moviendo el dispositivo; si la página no usa esos eventos, el criterio no aplica.
+  - TR-36: elementos arrastrables, listas ordenables y deslizadores sin alternativa de un solo toque (candidatos).
+  - TR-44: formularios con campos obligatorios o de formato exigido y sus señales de validación (a revisión).
+  - TR-46: campos de formato exigido (correo, teléfono, fecha, patrón) sin indicación del formato esperado (a revisión).
+  - TR-47: formularios de operaciones sensibles (pagos, contratos, eliminación) sin confirmación visible (a revisión).
+  - TR-48: bloqueo del pegado en campos de acceso (infracción); autocompletado desactivado y CAPTCHA quedan a revisión.
+  - TR-49: campos que piden repetir un dato dentro del mismo formulario (a revisión).
+  - TR-52: avisos de estado fuera de una región `status`, `alert` o `aria-live` (candidatos); primer módulo del principio Robusto.
+  - TR-57: controles que solo aparecen con `:hover` o `:focus` de su contenedor, leyendo las reglas de estilo accesibles.
+- Nuevas listas: `visor_gestos`, `control_alternativo`, `codigo_accion_puntero`, `movimiento_dispositivo`, `arrastre`, `indicacion_formato`, `transaccion_sensible`, `confirmacion_transaccion`, `captcha`, `entrada_redundante`, `mensaje_estado` y `contenedor_mensaje`; nuevo umbral `largo_max_mensaje_estado`; `max_candidatos_pagina` se aplica también a estos criterios.
+- El registro de escuchas de eventos incorpora `gesturestart`, `gesturechange`, `touchmove`, `paste` y `drop`, y guarda un fragmento del código de los manejadores de cambio, entrada y presión.
+- Explicaciones y procedimientos de revisión para los 11 criterios nuevos.
+- Pruebas de este grupo de criterios en `tests/test_lote4.py`; `docs/criterios_implementados.md` marca con ⚙ los criterios nuevos.
+
 ## [0.1.6] - 2026-12-29
 
 ### Agregado

@@ -5,7 +5,7 @@
 
 [[umbral]]
 id = "max_candidatos_pagina"
-tr = ["TR-1", "TR-7", "TR-8", "TR-9", "TR-16", "TR-54", "TR-11", "TR-29", "TR-55", "TR-56"]
+tr = ["TR-1", "TR-7", "TR-8", "TR-9", "TR-16", "TR-54", "TR-11", "TR-29", "TR-55", "TR-56", "TR-32", "TR-33", "TR-35", "TR-36", "TR-44", "TR-46", "TR-47", "TR-48", "TR-49", "TR-52", "TR-57"]
 ambito = "*"
 valor = 10
 nota = "Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión."
@@ -128,4 +128,11 @@ tr = ["TR-56"]
 ambito = "*"
 valor = 20
 nota = "Porcentaje mínimo de las palabras del pasaje que deben ser comunes de otro idioma para señalarlo."
+
+[[umbral]]
+id = "largo_max_mensaje_estado"
+tr = ["TR-52"]
+ambito = "*"
+valor = 120
+nota = "Largo máximo (caracteres) de un texto para considerarlo un posible mensaje de estado."
 
