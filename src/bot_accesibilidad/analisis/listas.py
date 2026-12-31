@@ -267,6 +267,11 @@ def de(page, ctx=None):
     return _base().para(page.url)
 
 
+def de_sitio(url, listas=None):
+    """Vista de listas para un sitio completo (con las listas de la ejecución si existen; si no, solo las distribuidas)."""
+    return (listas or _base()).para(url)
+
+
 _cache = {}
 
 

@@ -4,6 +4,7 @@
 class Contexto:
     def __init__(self, page, vigilante=None, interaccion=True, listas=None):
         self.page, self.vigilante, self.interaccion, self._memo = page, vigilante, interaccion, {}
+        self.huella = None  # datos de la página para los criterios que comparan varias páginas (se llena al terminar el análisis)
         self.listas = listas  # Listas de detección de la ejecución (ver analisis/listas.py); None = solo las distribuidas
 
     def debe_saltar(self):

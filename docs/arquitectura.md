@@ -30,7 +30,7 @@ cli / ejecucion ──► rastreo ──► analisis ──► (modulos)
 
 ## Módulos propios: por qué una pauta por archivo
 
-De los 60 criterios de la matriz, 56 tienen hoy alguna evaluación automática (módulos propios y axe-core); ver `docs/criterios_implementados.md`.
+Los 60 criterios de la matriz tienen hoy alguna evaluación automática (módulos propios y axe-core); ver `docs/criterios_implementados.md`. Los que comparan páginas (TR-28, 41, 42 y 43) se resuelven al terminar el recorrido del sitio, con la fase «sitio» de los módulos.
 Un archivo por principio concentraría unas 17 funciones (con ayudantes compartidos, como la navegación por teclado) en cada uno;
 un archivo por criterio sumaría más de 40 archivos. Agrupar por **pauta** deja entre 1 y 8 criterios por archivo, coincide con la
 columna «Fuente» de la matriz (`Pauta x.y`) y mantiene juntos los ayudantes de criterios hermanos.
@@ -62,7 +62,7 @@ Las pautas 1.1 y 3.1 no necesitan módulo propio (las cubre axe-core). ✔ = ya 
 from bot_accesibilidad.analisis.modulos import criterio
 from bot_accesibilidad.modelos import Hallazgo
 
-@criterio("TR-27")                    # fase="final" si el módulo altera la página (cambia el tamaño de la ventana, etc.)
+@criterio("TR-27")                    # fase="final" si el módulo altera la página; fase="sitio" si compara páginas (recibe (paginas, vista))
 def mi_criterio(page):
     ...
     return "sin_infraccion", []       # o "infraccion", [Hallazgo(tipo="violacion", regla=..., descripcion=..., selector=...)]
@@ -85,7 +85,7 @@ sus bucles largos.
 `cli` → `ejecucion.ejecutar`: valida la carpeta de salida y arma el registro → construye la lista de sitios → verifica el entorno →
 verifica/crea la base (con permiso) → carga la matriz y axe-core → decide sobre las métricas (`.env`) → para cada sitio, `Rastreador`
 recorre las páginas y, en cada una, `consolidacion.analizar_pagina` ejecuta axe-core, los módulos de la fase «escritorio», las
-ubicaciones, las capturas y los módulos de la fase «final» → se guardan los resultados → reportes, guía de revisión manual y métricas.
+ubicaciones, las capturas y los módulos de la fase «final», y guarda la huella de la página (`analisis/modulos/huella.py`) → al terminar el recorrido, los módulos de la fase «sitio» comparan las huellas (TR-28, 41, 42 y 43) y completan los resultados de cada página → se guardan los resultados → reportes, guía de revisión manual y métricas.
 
 ## Base de datos
 

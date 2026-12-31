@@ -2,6 +2,7 @@
 import logging
 
 from bot_accesibilidad.analisis import axe, modulos, ubicacion
+from bot_accesibilidad.analisis.modulos import huella
 from bot_accesibilidad.analisis.contexto import Contexto
 from bot_accesibilidad.analisis.matriz import tiene_manual
 from bot_accesibilidad.modelos import ResultadoCriterio
@@ -26,6 +27,12 @@ def analizar_pagina(page, matriz, axe_js, axe_es=None, capturador=None, ctx=None
             log.warning("  " + msg)
             errores.append(msg)
     errores += _modulos(page, "final", res, ctx)  # los módulos que alteran la página (p. ej. reflujo) van al final
+    try:  # datos para los criterios que comparan páginas (los resuelve el sitio al terminar el recorrido)
+        ctx.huella = huella.extraer(page, ctx)
+    except Exception as e:
+        msg = f"huella de la página falló en {page.url}: {str(e).splitlines()[0][:200]}"
+        log.warning("  " + msg)
+        errores.append(msg)
 
     for m in matriz:  # componente manual => sujeto a revisión
         x = res[m["id"]]

@@ -5,7 +5,7 @@
 
 [[umbral]]
 id = "max_candidatos_pagina"
-tr = ["TR-1", "TR-7", "TR-8", "TR-9", "TR-16", "TR-54", "TR-11", "TR-29", "TR-55", "TR-56", "TR-32", "TR-33", "TR-35", "TR-36", "TR-44", "TR-46", "TR-47", "TR-48", "TR-49", "TR-52", "TR-57"]
+tr = ["TR-1", "TR-7", "TR-8", "TR-9", "TR-16", "TR-54", "TR-11", "TR-29", "TR-55", "TR-56", "TR-32", "TR-33", "TR-35", "TR-36", "TR-44", "TR-46", "TR-47", "TR-48", "TR-49", "TR-52", "TR-57", "TR-42", "TR-43"]
 ambito = "*"
 valor = 10
 nota = "Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión."
@@ -136,3 +136,80 @@ ambito = "*"
 valor = 120
 nota = "Largo máximo (caracteres) de un texto para considerarlo un posible mensaje de estado."
 
+
+[[umbral]]
+id = "max_enlaces_huella"
+tr = ["TR-7", "TR-28", "TR-41"]
+ambito = "*"
+valor = 60
+nota = "Máximo de enlaces de cada bloque de navegación que se guardan para compararlos entre páginas."
+
+[[umbral]]
+id = "min_enlaces_navegacion"
+tr = ["TR-7", "TR-28", "TR-41"]
+ambito = "*"
+valor = 3
+nota = "Cantidad mínima de enlaces de un bloque para considerarlo un mecanismo de navegación."
+
+[[umbral]]
+id = "similitud_min_navegacion_pct"
+tr = ["TR-41"]
+ambito = "*"
+valor = 60
+nota = "Porcentaje mínimo de enlaces en común para considerar que dos bloques de navegación de distintas páginas son el mismo mecanismo."
+
+[[umbral]]
+id = "min_comunes_navegacion"
+tr = ["TR-41"]
+ambito = "*"
+valor = 3
+nota = "Cantidad mínima de enlaces en común para comparar su orden entre dos páginas."
+
+[[umbral]]
+id = "paginas_min_comparacion"
+tr = ["TR-41", "TR-42", "TR-43"]
+ambito = "*"
+valor = 2
+nota = "Cantidad mínima de páginas evaluadas para comparar mecanismos repetidos entre ellas."
+
+[[umbral]]
+id = "vias_minimas"
+tr = ["TR-28"]
+ambito = "*"
+valor = 2
+nota = "Cantidad de vías distintas (navegación, búsqueda, mapa del sitio, migas, índice) que debe ofrecer el conjunto de páginas."
+
+[[umbral]]
+id = "paginas_min_vias"
+tr = ["TR-28"]
+ambito = "*"
+valor = 3
+nota = "Cantidad mínima de páginas evaluadas para dar por incumplida la falta de vías; con menos, queda para revisión."
+
+[[umbral]]
+id = "densidad_min_enlaces_menu_pct"
+tr = ["TR-7", "TR-28", "TR-41"]
+ambito = "*"
+valor = 85
+nota = "Porcentaje mínimo del texto de un bloque que debe ser texto de enlaces para considerarlo un menú de navegación aunque no esté marcado como tal."
+
+[[umbral]]
+id = "zona_superior_menu_pct"
+tr = ["TR-7", "TR-28", "TR-41"]
+ambito = "*"
+valor = 33
+nota = "Parte superior de la página (porcentaje de su alto) donde se buscan menús sin marcado; la cabecera y el pie se consideran siempre."
+
+[[umbral]]
+id = "min_campos_pagina_excepcional"
+tr = ["TR-28", "TR-41"]
+ambito = "*"
+valor = 4
+nota = "Cantidad de campos de un formulario a partir de la cual la página se considera excepcional (acceso, trámite, configuración)."
+
+[[umbral]]
+id = "min_enlaces_menu_firme"
+tr = ["TR-7"]
+ambito = "*"
+valor = 5
+nota = "Cantidad mínima de enlaces de un menú sin marcado, en una página sin ningún elemento de navegación, para declarar la infracción."

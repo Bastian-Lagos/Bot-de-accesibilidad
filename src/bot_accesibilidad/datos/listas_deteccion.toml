@@ -1023,3 +1023,179 @@ valores = [
   'status-msg',
 ]
 
+
+[[regla]]
+id = "funcion_buscar"
+tr = ["TR-28", "TR-42"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Nombres con que se identifica la búsqueda del sitio (campo, botón o enlace). Sirve para reconocer esa vía de acceso y para comparar cómo se llama en cada página.'
+valores = [
+  'buscar',
+  'buscador',
+  'busqueda',
+  'search',
+]
+
+[[regla]]
+id = "via_mapa_sitio"
+tr = ["TR-28"]
+ambito = "*"
+tipo = "frase"
+nota = 'Texto o dirección de un enlace al mapa del sitio.'
+valores = [
+  'mapa del sitio',
+  'mapa de sitio',
+  'mapa web',
+  'mapa sitio',
+  'sitemap',
+  'site map',
+]
+
+[[regla]]
+id = "via_migas"
+tr = ["TR-7", "TR-28", "TR-41"]
+ambito = "*"
+tipo = "regex"
+nota = 'Nombres de clase, identificador o etiqueta de las migas de pan (ruta de navegación).'
+valores = [
+  'breadcrumb',
+  'migas',
+  'ruta-navegacion',
+  'ruta de navegacion',
+  'trail',
+]
+
+[[regla]]
+id = "via_indice"
+tr = ["TR-28"]
+ambito = "*"
+tipo = "frase"
+nota = 'Texto de enlaces a un índice, directorio o tabla de contenidos del sitio.'
+valores = [
+  'indice',
+  'directorio',
+  'tabla de contenidos',
+  'guia del sitio',
+  'todos los temas',
+  'a-z',
+  'a a la z',
+]
+
+[[regla]]
+id = "mecanismo_ayuda"
+tr = ["TR-43"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Textos de los mecanismos de ayuda: contacto, soporte, preguntas frecuentes, chat o teléfono.'
+valores = [
+  'ayuda',
+  'contacto',
+  'contactenos',
+  'contactanos',
+  'soporte',
+  'mesa de ayuda',
+  'preguntas frecuentes',
+  'faq',
+  'atencion ciudadana',
+  'atencion al ciudadano',
+  'chat',
+  'whatsapp',
+  'telefono',
+  'oirs',
+  'consultas y reclamos',
+  'help',
+  'support',
+  'contact',
+]
+
+[[regla]]
+id = "funcion_inicio"
+tr = ["TR-42"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Nombres con que se identifica el enlace a la página de inicio.'
+valores = [
+  'inicio',
+  'home',
+  'portada',
+  'pagina principal',
+  'pagina de inicio',
+]
+
+[[regla]]
+id = "funcion_acceso"
+tr = ["TR-42"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Nombres con que se identifica el acceso o inicio de sesión.'
+valores = [
+  'iniciar sesion',
+  'ingresar',
+  'acceder',
+  'login',
+  'mi cuenta',
+  'clave unica',
+  'claveunica',
+  'entrar',
+  'sign in',
+  'log in',
+]
+
+[[regla]]
+id = "funcion_idioma"
+tr = ["TR-42"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Nombres con que se identifica el cambio de idioma.'
+valores = [
+  'idioma',
+  'language',
+  'english',
+  'espanol',
+  'ingles',
+  'lengua',
+  'select language',
+]
+
+[[regla]]
+id = "funcion_imprimir"
+tr = ["TR-42"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Nombres con que se identifica la función de imprimir.'
+valores = [
+  'imprimir',
+  'print',
+  'version imprimible',
+]
+
+[[regla]]
+id = "pagina_excepcional"
+tr = ["TR-28", "TR-41"]
+ambito = "*"
+tipo = "palabra"
+nota = 'Palabras de la dirección, el título o el encabezado principal de páginas excepcionales (acceso, formularios, configuración, pagos): se excluyen de la comparación de la navegación y de las vías de acceso.'
+valores = [
+  'login',
+  'logout',
+  'iniciar sesion',
+  'ingresar',
+  'acceso',
+  'mi cuenta',
+  'clave unica',
+  'claveunica',
+  'recuperar clave',
+  'olvido su clave',
+  'registro',
+  'registrarse',
+  'formulario',
+  'postulacion',
+  'solicitud',
+  'configuracion',
+  'ajustes',
+  'preferencias',
+  'pago',
+  'pagos',
+  'checkout',
+]

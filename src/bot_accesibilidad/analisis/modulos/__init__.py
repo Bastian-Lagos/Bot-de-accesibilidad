@@ -14,7 +14,8 @@ _cargado = False
 
 
 def criterio(tr_id, fase="escritorio"):
-    """Registra la función como módulo del criterio. fase: 'escritorio' (ventana normal) o 'final' (altera la página)."""
+    """Registra la función como módulo del criterio. fase: 'escritorio' (ventana normal), 'final' (altera la página) o
+    'sitio' (compara las páginas ya evaluadas: recibe `(paginas, vista)` y devuelve {url: (resultado, [hallazgos][, requiere_revision])})."""
     def deco(funcion):
         REGISTRO[tr_id] = (fase, funcion)
         return funcion
@@ -46,3 +47,23 @@ def ejecutar(page, fase, ctx=None):
             log.warning("  " + msg)
             errores.append(msg)
     return resultados, errores
+
+
+def ejecutar_sitio(paginas, vista):
+    """Ejecuta los módulos de fase 'sitio' con las páginas evaluadas (PaginaEvaluada con su huella) y las listas del sitio.
+    Devuelve ({tr_id: {url: (resultado, [hallazgos][, requiere_revision])}}, errores)."""
+    cargar()
+    cambios, errores = {}, []
+    for tr, (f, funcion) in sorted(REGISTRO.items()):
+        if f != "sitio":
+            continue
+        try:
+            salida = funcion(paginas, vista)
+        except Exception as e:  # el criterio queda sin evaluar y los demás continúan
+            msg = f"módulo {tr} falló al comparar las páginas: {str(e).splitlines()[0][:200] if str(e) else type(e).__name__}"
+            log.warning("  " + msg)
+            errores.append(msg)
+            continue
+        if salida:
+            cambios[tr] = salida
+    return cambios, errores

@@ -129,12 +129,13 @@ def test_el_pdf_es_accesible_y_se_genera_siempre_aunque_no_haya_elementos(sitio,
     rutas = generar.generar([sitio], MATRIZ, tmp_path, "20260101_000000")
     pdf = next(r for r in rutas if r.suffix == ".pdf")
     assert any(r.suffix == ".xlsx" for r in rutas)
-    info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
-    assert "Tagged:          yes" in info and "Manual de la revisión manual" in info
-    import pypdf
-    raiz = pypdf.PdfReader(str(pdf)).trailer["/Root"]
+    import pypdf  # se lee con pypdf (sin programas externos como pdfinfo o pdftotext) para que la prueba funcione igual en Windows, Linux y Mac
+    lector = pypdf.PdfReader(str(pdf))
+    raiz = lector.trailer["/Root"]
+    assert bool(raiz.get("/MarkInfo", {}).get("/Marked"))  # PDF etiquetado (equivale a «Tagged: yes» de pdfinfo)
     assert raiz.get("/Lang") == "es" and "/StructTreeRoot" in raiz
-    texto = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True).stdout
+    assert "Manual de la revisión manual" in (lector.metadata.title or "")
+    texto = " ".join(" ".join(pagina.extract_text() or "" for pagina in lector.pages).split())
     assert "Recorrido por la hoja de cálculo" in texto and "Cómo se recalcula el puntaje" in texto and "Qué debe verificar en cada criterio" in texto
     # un sitio sin nada que revisar también recibe la guía (obligatoria), pero sin hoja de cálculo
     S2 = Sitio(nombre="Limpio", url="https://b.cl", base="b.cl"); S2.sid = 2

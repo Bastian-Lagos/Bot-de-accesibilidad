@@ -3,6 +3,7 @@
 TR-7, TR-8 y TR-9 solo señalan candidatos para revisión humana; los textos y números que usan están en listas_deteccion.toml y umbrales_deteccion.toml."""
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
+from bot_accesibilidad.analisis.modulos.huella import JS_MENUS
 from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
 
 _VIS = "const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };"
@@ -43,6 +44,12 @@ JS_ESTRUCTURA = "() => {" + JS_RUTA_UNICA + _VIS + r"""
 }"""
 
 
+JS_MENUS_SIN_MARCADO = "() => {" + JS_RUTA_UNICA + JS_MENUS + r"""
+  const r = menus(), MINF = {{num:min_enlaces_menu_firme}}, TOP = {{num:max_candidatos_pagina}};
+  return {hayMarcados: r.hayMarcados, sin: r.menus.filter(m => !m.marcado).slice(0, TOP).map(m => ({sel: m.sel, html: m.html, n: m.enlaces.length, region: m.region, firme: m.enlaces.length >= MINF}))};
+}"""
+
+
 @criterio("TR-7")
 def estructura_solo_visual(page, ctx=None):
     """Busca texto corto que parece un título (grande o en negrita, sin ser un encabezado) y listas hechas con viñetas escritas a mano.
@@ -57,7 +64,14 @@ def estructura_solo_visual(page, ctx=None):
         else:
             hs.append(nuevo_hallazgo("TR-7", "incompleto", "Lista armada con viñetas o números escritos a mano", c["sel"], c["html"],
                                      detalle=c["texto"] + ".", como_corregir="Use una lista real (ul u ol con elementos li) para que los lectores de pantalla anuncien que es una lista."))
-    return "sin_infraccion", hs, True
+    m = page.evaluate(listas_de(page, ctx).aplicar(JS_MENUS_SIN_MARCADO))
+    for x in m["sin"]:
+        firme = x["firme"] and not m["hayMarcados"]
+        hs.append(nuevo_hallazgo("TR-7", "violacion" if firme else "incompleto", f"Bloque de {x['n']} enlaces que parece un menú de navegación pero no está marcado como tal", x["sel"], x["html"],
+                                 detalle=f"Está en {x['region']} y casi todo su texto son enlaces, pero no usa nav ni role=navigation." + (" La página no tiene ningún elemento de navegación marcado, por lo que un lector de pantalla no puede reconocer ni saltar al menú." if firme
+                                         else " Si es un menú, una tecnología de apoyo no puede reconocerlo."),
+                                 como_corregir='Envuelva el menú en un elemento nav (con aria-label si hay más de uno) o use role="navigation".'))
+    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
 
 
 # ------------------------------------------------------------------ TR-8

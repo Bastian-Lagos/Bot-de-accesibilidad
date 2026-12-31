@@ -458,11 +458,91 @@ Criterios: TR-52
 
 toast; snackbar; notif; alert; flash; aviso; mensaje-; message-; status-msg (regex)
 
+### `funcion_buscar`
+
+Nombres con que se identifica la búsqueda del sitio (campo, botón o enlace). Sirve para reconocer esa vía de acceso y para comparar cómo se llama en cada página.
+
+Criterios: TR-28, TR-42
+
+buscar; buscador; busqueda; search (palabra)
+
+### `via_mapa_sitio`
+
+Texto o dirección de un enlace al mapa del sitio.
+
+Criterios: TR-28
+
+mapa del sitio; mapa de sitio; mapa web; mapa sitio; sitemap; site map (frase)
+
+### `via_migas`
+
+Nombres de clase, identificador o etiqueta de las migas de pan (ruta de navegación).
+
+Criterios: TR-7, TR-28, TR-41
+
+breadcrumb; migas; ruta-navegacion; ruta de navegacion; trail (regex)
+
+### `via_indice`
+
+Texto de enlaces a un índice, directorio o tabla de contenidos del sitio.
+
+Criterios: TR-28
+
+indice; directorio; tabla de contenidos; guia del sitio; todos los temas; a-z; a a la z (frase)
+
+### `mecanismo_ayuda`
+
+Textos de los mecanismos de ayuda: contacto, soporte, preguntas frecuentes, chat o teléfono.
+
+Criterios: TR-43
+
+ayuda; contacto; contactenos; contactanos; soporte; mesa de ayuda; preguntas frecuentes; faq; atencion ciudadana; atencion al ciudadano; chat; whatsapp; telefono; oirs; consultas y reclamos; help; support; contact (palabra)
+
+### `funcion_inicio`
+
+Nombres con que se identifica el enlace a la página de inicio.
+
+Criterios: TR-42
+
+inicio; home; portada; pagina principal; pagina de inicio (palabra)
+
+### `funcion_acceso`
+
+Nombres con que se identifica el acceso o inicio de sesión.
+
+Criterios: TR-42
+
+iniciar sesion; ingresar; acceder; login; mi cuenta; clave unica; claveunica; entrar; sign in; log in (palabra)
+
+### `funcion_idioma`
+
+Nombres con que se identifica el cambio de idioma.
+
+Criterios: TR-42
+
+idioma; language; english; espanol; ingles; lengua; select language (palabra)
+
+### `funcion_imprimir`
+
+Nombres con que se identifica la función de imprimir.
+
+Criterios: TR-42
+
+imprimir; print; version imprimible (palabra)
+
+### `pagina_excepcional`
+
+Palabras de la dirección, el título o el encabezado principal de páginas excepcionales (acceso, formularios, configuración, pagos): se excluyen de la comparación de la navegación y de las vías de acceso.
+
+Criterios: TR-28, TR-41
+
+login; logout; iniciar sesion; ingresar; acceso; mi cuenta; clave unica; claveunica; recuperar clave; olvido su clave; registro; registrarse; formulario; postulacion; solicitud; configuracion; ajustes; preferencias; pago; pagos; checkout (palabra)
+
 ## Umbrales actuales
 
 | Umbral | Valor | Criterios | Qué controla |
 |---|---|---|---|
-| `max_candidatos_pagina` | 10 | TR-1, TR-7, TR-8, TR-9, TR-16, TR-54, TR-11, TR-29, TR-55, TR-56, TR-32, TR-33, TR-35, TR-36, TR-44, TR-46, TR-47, TR-48, TR-49, TR-52, TR-57 | Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión. |
+| `max_candidatos_pagina` | 10 | TR-1, TR-7, TR-8, TR-9, TR-16, TR-54, TR-11, TR-29, TR-55, TR-56, TR-32, TR-33, TR-35, TR-36, TR-44, TR-46, TR-47, TR-48, TR-49, TR-52, TR-57, TR-42, TR-43 | Máximo de candidatos que se señalan por criterio y página, para no saturar la revisión. |
 | `tamano_min_imagen_px` | 24 | TR-1 | Ancho y alto mínimos (px) de una imagen para revisar su texto alternativo; las más pequeñas suelen ser decorativas. |
 | `largo_max_texto_corto` | 80 | TR-7 | Largo máximo (caracteres) de un texto para considerarlo un posible título. |
 | `razon_tamano_titulo_falso` | 1.25 | TR-7 | Un texto es candidato a título si su letra es al menos esta cantidad de veces la del texto base. |
@@ -481,3 +561,14 @@ toast; snackbar; notif; alert; flash; aviso; mensaje-; message-; status-msg (reg
 | `coincidencias_min_idioma` | 3 | TR-56 | Cantidad mínima de palabras comunes de otro idioma que debe tener un pasaje para señalarlo. |
 | `proporcion_min_palabras_vacias_pct` | 20 | TR-56 | Porcentaje mínimo de las palabras del pasaje que deben ser comunes de otro idioma para señalarlo. |
 | `largo_max_mensaje_estado` | 120 | TR-52 | Largo máximo (caracteres) de un texto para considerarlo un posible mensaje de estado. |
+| `max_enlaces_huella` | 60 | TR-7, TR-28, TR-41 | Máximo de enlaces de cada bloque de navegación que se guardan para compararlos entre páginas. |
+| `min_enlaces_navegacion` | 3 | TR-7, TR-28, TR-41 | Cantidad mínima de enlaces de un bloque para considerarlo un mecanismo de navegación. |
+| `similitud_min_navegacion_pct` | 60 | TR-41 | Porcentaje mínimo de enlaces en común para considerar que dos bloques de navegación de distintas páginas son el mismo mecanismo. |
+| `min_comunes_navegacion` | 3 | TR-41 | Cantidad mínima de enlaces en común para comparar su orden entre dos páginas. |
+| `paginas_min_comparacion` | 2 | TR-41, TR-42, TR-43 | Cantidad mínima de páginas evaluadas para comparar mecanismos repetidos entre ellas. |
+| `vias_minimas` | 2 | TR-28 | Cantidad de vías distintas (navegación, búsqueda, mapa del sitio, migas, índice) que debe ofrecer el conjunto de páginas. |
+| `paginas_min_vias` | 3 | TR-28 | Cantidad mínima de páginas evaluadas para dar por incumplida la falta de vías; con menos, queda para revisión. |
+| `densidad_min_enlaces_menu_pct` | 85 | TR-7, TR-28, TR-41 | Porcentaje mínimo del texto de un bloque que debe ser texto de enlaces para considerarlo un menú de navegación aunque no esté marcado como tal. |
+| `zona_superior_menu_pct` | 33 | TR-7, TR-28, TR-41 | Parte superior de la página (porcentaje de su alto) donde se buscan menús sin marcado; la cabecera y el pie se consideran siempre. |
+| `min_campos_pagina_excepcional` | 4 | TR-28, TR-41 | Cantidad de campos de un formulario a partir de la cual la página se considera excepcional (acceso, trámite, configuración). |
+| `min_enlaces_menu_firme` | 5 | TR-7 | Cantidad mínima de enlaces de un menú sin marcado, en una página sin ningún elemento de navegación, para declarar la infracción. |

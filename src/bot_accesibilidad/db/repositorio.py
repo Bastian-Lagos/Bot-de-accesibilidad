@@ -40,6 +40,7 @@ class Repositorio:
         self.con.commit()
 
     def guardar_pagina(self, S, url, final, origen, capa, prof, estado, motivo, codigo, ms, intentos, res=None):
+        """Guarda la página y sus resultados; devuelve el id de la página."""
         with self.con:  # transacción atómica
             pid = self.con.execute(
                 "INSERT INTO pagina(sitio_ejecucion_id,url_solicitada,url_final,origen,capa,profundidad,estado,motivo,"
@@ -55,6 +56,24 @@ class Repositorio:
                         "ayuda_url,como_corregir,captura,ubicacion,detalle) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                         (rid, h.tipo, h.regla, h.descripcion, h.impacto, h.selector, h.fragmento, h.ayuda_url,
                          h.como_corregir, h.captura, h.ubicacion, h.detalle))
+        return pid
+
+    def actualizar_criterio(self, pid, tr, r):
+        """Reemplaza el resultado de un criterio ya guardado (los que se resuelven al terminar el recorrido del sitio)."""
+        with self.con:
+            fila = self.con.execute("SELECT id FROM resultado_criterio WHERE pagina_id=? AND tr_id=?", (pid, tr)).fetchone()
+            if fila is None:
+                return
+            rid = fila[0]
+            self.con.execute("DELETE FROM hallazgo WHERE resultado_criterio_id=?", (rid,))
+            self.con.execute("UPDATE resultado_criterio SET resultado=?,sujeto_revision=?,n_elementos=?,fuente_deteccion=? WHERE id=?",
+                             (r.resultado, int(r.sujeto), len(r.hallazgos), r.fuente, rid))
+            for h in r.hallazgos:
+                self.con.execute(
+                    "INSERT INTO hallazgo(resultado_criterio_id,tipo,regla,descripcion,impacto,selector,fragmento_html,"
+                    "ayuda_url,como_corregir,captura,ubicacion,detalle) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (rid, h.tipo, h.regla, h.descripcion, h.impacto, h.selector, h.fragmento, h.ayuda_url,
+                     h.como_corregir, h.captura, h.ubicacion, h.detalle))
 
     def incidencia(self, S, url, tipo, detalle):
         """Registra un evento de funcionamiento; no hace nada si el usuario no autorizó las métricas."""

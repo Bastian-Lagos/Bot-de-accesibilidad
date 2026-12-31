@@ -2,6 +2,27 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.8] - 2026-12-30
+
+### Agregado
+- Lote 5 de los módulos propios: criterios que comparan las páginas del sitio. Ya son 60 los criterios con evaluación automática. Nueva fase «sitio» en los módulos: al terminar el recorrido se comparan las huellas que cada página dejó durante su análisis (solo lectura del DOM, guardadas en memoria; la base de datos no cambia de esquema).
+  - TR-28: cuenta las vías para llegar a las páginas (menú de navegación, buscador, mapa del sitio, migas de pan, índice) en el conjunto de páginas evaluadas. Con menos de dos es infracción si se evaluaron al menos tres páginas; con menos páginas queda a revisión.
+  - TR-41: compara el orden de los enlaces de cada bloque de navegación repetido con el orden más frecuente del sitio; agregar o quitar enlaces no cuenta como cambio. Con solo dos páginas es infracción y el detalle pide revisar ambas.
+  - Los menús se reconocen aunque no estén marcados como navegación: bloques casi solo de enlaces en la cabecera, el pie o el tercio superior de la página.
+  - Las páginas excepcionales (con contraseña, con formularios de varios campos o cuya dirección o título indica acceso, configuración, pagos, etc.) no cuentan en TR-28 ni se comparan en TR-41.
+  - TR-7: además señala los menús que no están marcados como navegación; es infracción si la página no tiene ningún elemento de navegación marcado y candidato a revisión si lo tiene.
+  - TR-42: compara cómo se llaman la búsqueda, el enlace a inicio, el acceso, el cambio de idioma y la función de imprimir (candidatos a revisión).
+  - TR-43: compara la zona (cabecera, pie, lateral, contenido) y el orden de los mecanismos de ayuda: contacto, soporte, preguntas frecuentes, chat (candidatos a revisión).
+- Nuevas listas: `pagina_excepcional`, `funcion_buscar`, `via_mapa_sitio`, `via_migas`, `via_indice`, `mecanismo_ayuda`, `funcion_inicio`, `funcion_acceso`, `funcion_idioma` y `funcion_imprimir`; nuevos umbrales: `densidad_min_enlaces_menu_pct`, `zona_superior_menu_pct`, `min_campos_pagina_excepcional`, `min_enlaces_menu_firme`, `max_enlaces_huella`, `min_enlaces_navegacion`, `similitud_min_navegacion_pct`, `min_comunes_navegacion`, `paginas_min_comparacion`, `vias_minimas` y `paginas_min_vias`.
+- Explicaciones y procedimientos de revisión para TR-28, 41, 42 y 43.
+- Pruebas de este grupo de criterios en `tests/test_lote5.py`; `docs/criterios_implementados.md` marca con 🌐 los criterios nuevos y ampliados.
+
+### Corregido
+- La prueba del PDF accesible de la revisión manual dependía de los programas `pdfinfo` y `pdftotext` (Poppler), que no existen en Windows; ahora lee el PDF con `pypdf` y funciona igual en cualquier sistema. `pypdf` pasa a ser dependencia de desarrollo.
+
+### Cambiado
+- `Repositorio.guardar_pagina` devuelve el id de la página y `Repositorio.actualizar_criterio` reemplaza el resultado de un criterio ya guardado (usado por los criterios que se resuelven al terminar el recorrido).
+
 ## [0.1.7] - 2026-12-30
 
 ### Agregado

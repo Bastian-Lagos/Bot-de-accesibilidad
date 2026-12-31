@@ -40,6 +40,8 @@ class ResultadoCriterio:
 class PaginaEvaluada:
     url: str
     res: dict  # {tr_id: ResultadoCriterio}
+    huella: dict = field(default_factory=dict)  # datos para comparar páginas entre sí (solo en memoria; ver analisis/modulos/huella.py)
+    pid: int | None = None  # id de la fila de la base de datos (para completar los criterios que comparan páginas)
 
 
 @dataclass

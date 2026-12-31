@@ -1,0 +1,4 @@
+﻿ambito,nombre,estado,modo,robots,puntaje,esfuerzo,estrellas,peso_evaluado_pct,paginas_completadas,paginas_omitidas,paginas_error,duracion_total_s,pagina_mediana_s,pagina_p95_s,reintentos,bloqueos,separacion_min_s,enlaces_filtrados,subdominios_evaluados,dominios_inexistentes,criterios_evaluados,criterios_no_aplicables,criterios_sin_cobertura,criterios_no_evaluables,criterios_sujetos_revision,errores_analisis,capturas_intentadas,capturas_exitosas
+sitio,sitio1.cl,no_evaluable,restrictivo,Page.goto: net::ERR_NAME_NOT_RESOLVED at https://sitio1.cl/robots.txt,,,,0,0,0,1,0.0,,,0,0,7.42,0,0,1,0,0,60,0,0,0,0,0
+sitio,sitio2.cl,evaluado,normal,respuesta HTTP 404: se considera sin restricciones,74.2,25.0,2.5,68.6,8,0,0,71.3,7.16,15.47,0,0,2.0,1,0,0,41,13,1,0,34,0,44,9
+TOTAL,2 sitio(s),,,,,,,,8,0,1,80.4,,,0,0,,1,0,1,,,,,,0,44,9

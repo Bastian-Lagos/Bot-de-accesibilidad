@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 from bot_accesibilidad import config
 from bot_accesibilidad.analisis import consolidacion, escuchas, puntuacion
+from bot_accesibilidad.analisis import listas as listas_mod, modulos
 from bot_accesibilidad.analisis.contexto import Contexto
 from bot_accesibilidad.analisis.vigilante import Vigilante
 from bot_accesibilidad.capturas.capturador import Capturador
@@ -163,8 +164,8 @@ class Rastreador:
                     S.errores_analisis += 1
                     self.repo.incidencia(S, final, "analisis", msg)
                 ms = int((time.time() - t0) * 1000)
-                self.repo.guardar_pagina(S, url, final, origen, capa, prof, "completada", None, codigo, ms, intento + 1, res)
-                S.paginas.append(PaginaEvaluada(final, res))
+                pid = self.repo.guardar_pagina(S, url, final, origen, capa, prof, "completada", None, codigo, ms, intento + 1, res)
+                S.paginas.append(PaginaEvaluada(final, res, contexto.huella or {}, pid))
                 infr = sum(r.resultado == "infraccion" for r in res.values())
                 log.info(f"  ✔ {final} · HTTP {codigo} · {ms / 1000:.1f} s · criterios con infracción: {infr} · enlaces: {len(links)}")
                 return dict(out, estado="completada", links=links)
@@ -199,6 +200,35 @@ class Rastreador:
                 cola.append((n, prof + 1))
             elif c == "derivado":
                 self.registrar_derivado(S, n, capa + 1)
+
+    # ------------------------------------------------------------------ criterios que comparan páginas
+    def comparar_paginas(self, S):
+        """Ejecuta los módulos de fase «sitio» (TR-28, 41, 42, 43) y completa los resultados de cada página, también en la base de datos."""
+        if not S.paginas:
+            return
+        try:
+            cambios, errores = modulos.ejecutar_sitio(S.paginas, listas_mod.de_sitio(S.url, getattr(self.a, "listas_cargadas", None)))
+        except Exception as e:  # el sitio sigue con esos criterios sin evaluar
+            msg = str(e).splitlines()[0][:200] if str(e) else type(e).__name__
+            log.warning(f"  comparación entre páginas falló: {msg}")
+            S.errores_analisis += 1
+            self.repo.incidencia(S, S.url, "analisis", f"comparación entre páginas: {msg}")
+            return
+        for msg in errores:
+            S.errores_analisis += 1
+            self.repo.incidencia(S, S.url, "analisis", msg)
+        for tr, por_url in cambios.items():
+            for p in S.paginas:
+                salida = por_url.get(p.url)
+                if salida is None:
+                    continue
+                r = p.res[tr]
+                r.poner(salida[0], "modulo_propio")
+                r.hallazgos = list(salida[1])
+                if len(salida) > 2 and salida[2] and r.resultado in ("infraccion", "sin_infraccion"):
+                    r.sujeto = True
+                if p.pid is not None:
+                    self.repo.actualizar_criterio(p.pid, tr, r)
 
     # ------------------------------------------------------------------ un sitio
     def evaluar_sitio(self, nombre, url):
@@ -237,6 +267,7 @@ class Rastreador:
                 self.descubrir(S, r["links"], 0, capa)
         if S.filtrados:
             log.info(f"  enlaces no visitados por repetir un patrón de dirección: {S.filtrados}")
+        self.comparar_paginas(S)  # criterios que se resuelven con todas las páginas del sitio ya recorridas
         puntuacion.cerrar_sitio(S, self.matriz)
         if S.n_ok == 0:
             S.motivo = S.omitidas[0][1] if S.omitidas else "página de inicio inaccesible"

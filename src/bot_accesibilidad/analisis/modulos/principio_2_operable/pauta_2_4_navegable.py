@@ -274,3 +274,30 @@ def proposito_de_los_enlaces(page, ctx=None):
                                          " Verifique si el contexto o el nombre accesible explican su destino."),
                                  como_corregir="Escriba un texto que diga adónde lleva o qué hace (por ejemplo, «Descargar el formulario de postulación»), o agregue aria-label."))
     return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+
+
+# ------------------------------------------------------------------ TR-28: múltiples vías (compara las páginas del sitio)
+VIAS = {"navegacion": "menú de navegación", "busqueda": "buscador", "mapa": "mapa del sitio", "migas": "migas de pan", "indice": "índice o directorio"}
+
+
+@criterio("TR-28", fase="sitio")
+def multiples_vias(paginas, vista):
+    """El sitio debe ofrecer más de una vía para llegar a sus páginas (menú de navegación, buscador, mapa del sitio, migas de pan, índice).
+    Se cuentan las vías detectadas en cualquiera de las páginas evaluadas. Con menos de las exigidas es infracción si se evaluaron suficientes
+    páginas y queda a revisión si fueron pocas. No se consideran las páginas excepcionales (acceso, formularios, configuración, pagos), que WCAG 2.4.5 exceptúa por ser pasos de un proceso."""
+    con = [p for p in paginas if p.huella and not p.huella.get("excepcional")]  # los accesos, formularios y configuraciones se excluyen
+    if not con:
+        return None
+    minimo, pmin = vista.numero("vias_minimas"), vista.numero("paginas_min_vias")
+    presentes = [k for k in VIAS if any(p.huella["vias"].get(k) for p in con)]
+    if len(presentes) >= minimo:
+        return {p.url: ("sin_infraccion" if p in con else "no_aplicable", [], True) for p in paginas}
+    firme = len(con) >= pmin
+    faltan = ", ".join(VIAS[k] for k in VIAS if k not in presentes)
+    detalle = (f"En las {len(con)} páginas evaluadas solo se detectó: {', '.join(VIAS[k] for k in presentes) or 'ninguna vía'}. Se exigen al menos {minimo} vías distintas "
+               f"(no se encontró: {faltan}). El bot solo ve lo que hay en las páginas que visitó; verifique en el sitio completo.")
+    h = nuevo_hallazgo("TR-28", "violacion" if firme else "incompleto", "El sitio parece ofrecer una sola vía para llegar a sus páginas", "no disponible", "",
+                       detalle=detalle, como_corregir="Agregue otra vía además de la actual: un buscador, un mapa del sitio, migas de pan o un índice de contenidos.",
+                       ubicacion="Todo el sitio")
+    resultado = "infraccion" if firme else "sin_infraccion"
+    return {p.url: ((resultado, [h] if p is con[0] else [], True) if p in con else ("no_aplicable", [], True)) for p in paginas}
