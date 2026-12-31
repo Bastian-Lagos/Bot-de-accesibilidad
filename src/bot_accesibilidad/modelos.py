@@ -73,15 +73,23 @@ class Sitio:
     parciales: list = field(default_factory=list)  # (url, motivo) de páginas cuyo análisis se interrumpió
     reintentos: int = 0
     errores_analisis: int = 0
+    espera_total: float = 0.0  # segundos esperados por límites de tasa (HTTP 429/503)
     dominios_inexistentes: int = 0
     derivados_evaluados: int = 0
     robots_detalle: str = ""
+    espera_limitador: float = 0.0  # segundos esperados por cortesía entre navegaciones al mismo sitio
+    telemetria: list = field(default_factory=list)  # una fila (dict) por página procesada: tiempos por fase y señales de salud
+    incidencias_tipo: dict = field(default_factory=dict)  # tipo -> cantidad (se cuenta siempre; solo se guarda con consentimiento)
+    modulos_t: dict = field(default_factory=dict)  # tr_id -> [ejecuciones, ms_total, ms_max, fallos]
+    t_inicio: float = 0.0
+    t_fin: float = 0.0
     # --- resultados
     n_ok: int = 0
     info: dict = field(default_factory=dict)
     puntaje: float | None = None
     esfuerzo: float | None = None
     estrellas: float | None = None
+    cobertura: float | None = None  # % del peso de los criterios que pudo evaluarse (el resto falló o no tiene evaluación)
     excluidos: list = field(default_factory=list)  # (tr_id, motivo)
     estado: str = "pendiente"
     mas_repetido: str = "-"

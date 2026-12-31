@@ -60,6 +60,17 @@ def ejecutar_axe(page, axe_js, axe_es=None):
             page.evaluate(axe_js)  # evaluate no está sujeto a la CSP de la página (add_script_tag sí lo está)
             if axe_es:
                 page.evaluate("(l) => axe.configure({locale: l})", axe_es)  # descripciones en español
+            for marco in page.frames[1:]:  # axe-core solo analiza los marcos (iframe) donde también está cargado
+                try:
+                    # Un marco bloqueado o con error (file://, chrome-error://) no tiene contexto de ejecución y evaluate() esperaría para siempre
+                    if marco.is_detached() or not marco.url.startswith(("http://", "https://", "about:srcdoc")):
+                        continue
+                    marco.wait_for_load_state("domcontentloaded", timeout=3000)
+                    marco.evaluate(axe_js)
+                    if axe_es:
+                        marco.evaluate("(l) => axe.configure({locale: l})", axe_es)
+                except Exception as e:  # un marco que no responde no impide analizar el resto
+                    log.debug(f"  axe-core no se pudo cargar en un marco de {page.url}: {e}")
             return page.evaluate(JS_AXE, [AXE_TAGS, config.AXE_PRECARGA_MS]), errores
         except Exception as e:
             msg = f"axe-core falló en {page.url} (intento {intento}): {str(e).splitlines()[0][:200]}"

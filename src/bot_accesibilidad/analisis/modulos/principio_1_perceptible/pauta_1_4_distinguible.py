@@ -5,7 +5,7 @@ from bot_accesibilidad import config
 from bot_accesibilidad.analisis import ubicacion
 from bot_accesibilidad.analisis.contexto import Contexto
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_ESTILO, JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_ESTILO, JS_RUTA_UNICA, js_vis, nuevo_hallazgo, veredicto
 from bot_accesibilidad.analisis.proteccion import Proteccion
 from bot_accesibilidad.analisis.privacidad import limpiar_html
 from bot_accesibilidad.modelos import Hallazgo
@@ -76,7 +76,7 @@ def reflujo(page, ctx=None):
 # Elementos que probablemente muestran contenido al pasar el puntero o enfocarlos (menús desplegables, tooltips)
 JS_CANDIDATOS = "(max) => {" + JS_RUTA_UNICA + r"""
   window.__botCont = window.__botCont || 0; window.__botMapa = window.__botMapa || new Map();
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+  """ + js_vis(opacidad='+cs.opacity > 0.05') + r"""
   const oculto = e => { const cs = getComputedStyle(e); return cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05 || e.getBoundingClientRect().height === 0; };
   const puntaje = e => { let p = 0;
     if (e.matches('[aria-haspopup],[aria-expanded]')) p += 3;
@@ -100,7 +100,7 @@ JS_CANDIDATOS = "(max) => {" + JS_RUTA_UNICA + r"""
 JS_AUXILIARES = r"""
   window.__botCont = window.__botCont || 0; window.__botMapa = window.__botMapa || new Map();
   const idDe = e => { if (!e.__botId) { e.__botId = ++window.__botCont; window.__botMapa.set(e.__botId, e); } return e.__botId; };
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+  """ + js_vis(opacidad='+cs.opacity > 0.05') + r"""
 """
 # identificadores de los elementos visibles alrededor del candidato (su contenedor y los tooltips o menús del documento)
 JS_VISIBLES = "(i) => {" + JS_AUXILIARES + r"""
@@ -218,13 +218,13 @@ def control_del_audio(page, ctx=None):
                          "Tiene autoplay, no está silenciado y la página no muestra controles de pausa, detención ni volumen." +
                          (f" Dura {m['duracion']} s." if m["duracion"] else " No se pudo conocer su duración."),
                          "Agregue el atributo controls o un botón visible al comienzo de la página que lo pause o silencie; mejor aún, no lo inicie automáticamente."))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs
+    return veredicto(hs)
 
 
 # ------------------------------------------------------------------ TR-11: información solo por color
 JS_COLOR = "() => {" + JS_RUTA_UNICA + r"""
   const TOPE = {{num:max_candidatos_pagina}}, out = [];
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width >= 6 && r.height >= 6 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis(minimo=6, ge=True) + r"""
   for (const e of document.querySelectorAll('a[href],button,[role=button],[role=link],[onclick]')) {
     if (out.length >= TOPE) break;
     if (!vis(e)) continue;
@@ -292,7 +292,7 @@ def texto_ampliado(page, ctx=None):
                          "Al ampliar el texto al 200 %, parte del texto queda " + ("cortado con puntos suspensivos" if r["puntos"] else "oculta"),
                          r["sel"], r["html"], detalle=f"El contenedor tiene {r['extra']} px de texto fuera de su altura y oculta el resto.",
                          como_corregir="No fije la altura del contenedor; use altura mínima (min-height) para que crezca con el texto.") for r in _nuevos_recortes(antes, despues)]
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+    return veredicto(hs, True)
 
 
 CSS_ESPACIADO = "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }"
@@ -318,7 +318,7 @@ def espaciado_del_texto(page, ctx=None):
                          "Al aumentar el espaciado del texto, parte del texto queda " + ("cortado con puntos suspensivos" if r["puntos"] else "oculta"),
                          r["sel"], r["html"], detalle=f"Con interlineado 1,5 y espaciado ampliado, {r['extra']} px de texto quedan fuera de la altura del contenedor.",
                          como_corregir="No fije la altura ni el ancho de los contenedores de texto; deje que crezcan con el contenido.") for r in _nuevos_recortes(antes, despues)]
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+    return veredicto(hs, True)
 
 
 # ------------------------------------------------------------------ TR-16: contraste de campos de formulario
@@ -367,7 +367,7 @@ def contraste_de_componentes(page, ctx=None):
             hs.append(nuevo_hallazgo("TR-16", "incompleto", "El campo no tiene un borde ni un relleno que lo distinga del fondo", c["sel"], c["html"],
                                      detalle="No se encontró borde, relleno, sombra ni contorno. Verifique que se reconozca dónde escribir.",
                                      como_corregir="Dele al campo un borde o un relleno con contraste de al menos 3:1."))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+    return veredicto(hs, True)
 
 
 # ------------------------------------------------------------------ TR-54: imágenes de texto

@@ -18,6 +18,34 @@ JS_INIT_ESCUCHAS = r"""(() => {
     } catch (e) {}
     return original.call(this, tipo, ...resto);
   };
+  // Copia de las funciones nativas que usa el análisis, por si la página las reemplaza o las borra (bibliotecas antiguas, scripts hostiles).
+  // __botRestaurar() las devuelve a su valor original y devuelve cuántas restauró; no toca Promise, setTimeout ni los escuchas (otras bibliotecas
+  // los modifican a propósito).
+  try {
+    const gopd = Object.getOwnPropertyDescriptor, dp = Object.defineProperty, hop = Object.prototype.hasOwnProperty, copia = [];
+    const tomar = (obj, claves) => { for (const k of claves) { const d = gopd(obj, k); if (d) copia.push([obj, k, d]); } };
+    tomar(Array.prototype, ['map', 'filter', 'some', 'every', 'forEach', 'slice', 'indexOf', 'includes', 'push', 'find', 'findIndex', 'join', 'sort',
+      'reduce', 'concat', 'flat', 'flatMap', 'splice', 'keys', 'entries', 'values', 'fill']);
+    tomar(String.prototype, ['normalize', 'trim', 'replace', 'toLowerCase', 'toUpperCase', 'match', 'matchAll', 'split', 'slice', 'substring',
+      'includes', 'indexOf', 'startsWith', 'endsWith', 'padStart', 'repeat']);
+    tomar(Object, ['keys', 'entries', 'values', 'assign', 'fromEntries', 'getOwnPropertyDescriptor', 'defineProperty', 'getPrototypeOf']);
+    tomar(Element.prototype, ['closest', 'querySelector', 'querySelectorAll', 'getAttribute', 'hasAttribute', 'matches', 'getBoundingClientRect', 'attachShadow']);
+    tomar(Document.prototype, ['querySelector', 'querySelectorAll', 'getElementById', 'getElementsByTagName', 'createElement', 'elementFromPoint']);
+    tomar(JSON, ['stringify', 'parse']);
+    tomar(Math, ['min', 'max', 'round', 'floor', 'ceil', 'abs', 'pow', 'sqrt']);
+    tomar(RegExp.prototype, ['test', 'exec']);
+    tomar(Function.prototype, ['call', 'apply', 'bind']);
+    tomar(window, ['Set', 'Map', 'WeakMap', 'WeakSet', 'Array', 'Object', 'String', 'Number', 'RegExp', 'JSON', 'Math', 'getComputedStyle']);
+    const sobrepuestas = ['querySelector', 'querySelectorAll', 'getElementById', 'getElementsByTagName', 'createElement', 'elementFromPoint'];
+    window.__botRestaurar = () => {
+      let n = 0;
+      for (const [obj, k, d] of copia) {
+        try { const a = gopd(obj, k); if (!a || a.value !== d.value || a.get !== d.get) { dp(obj, k, d); n++; } } catch (e) {}
+      }
+      for (const k of sobrepuestas) { try { if (hop.call(document, k)) { delete document[k]; n++; } } catch (e) {} }
+      return n;
+    };
+  } catch (e) {}
   const tmp = [];
   window.__botTemporizadores = tmp;  // [función, milisegundos, fragmento del código] de 20 s o más
   const cortos = window.__botTemporizadoresCortos = [];  // los de 1 a 20 s: solo importan si su código cierra la sesión o redirige

@@ -9,14 +9,14 @@ import re
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad import config
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis, nuevo_hallazgo, veredicto
 
 MAX_ELEMENTOS = 20
 
 # ------------------------------------------------------------------ TR-22
 JS_TIEMPO = r"""() => {
 """ + JS_RUTA_UNICA + r"""
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis(minimo=1) + r"""
   const nom = x => ((x.getAttribute('aria-label') || '') + ' ' + (x.title || '') + ' ' + (x.value || '') + ' ' + (x.textContent || '')).trim();
   const EXT = {{lista:extender_tiempo}};
   const botones = [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=submit]')].filter(vis).filter(x => EXT.test(nom(x)));
@@ -72,13 +72,13 @@ def tiempo_ajustable(page, ctx=None):
                                      como_corregir="Verifique que el usuario pueda extender, ajustar o desactivar el tiempo."))
     if not hs:
         return "no_aplicable", []
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs
+    return veredicto(hs)
 
 
 # ------------------------------------------------------------------ TR-23
 JS_MOVIMIENTO = r"""(opc) => {
 """ + JS_RUTA_UNICA + r"""
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0'; };
+  """ + js_vis(minimo=1, opacidad="cs.opacity !== '0'") + r"""
   const nom = x => ((x.getAttribute('aria-label') || '') + ' ' + (x.title || '') + ' ' + (x.value || '') + ' ' + (x.textContent || '')).trim();
   const PAUSA = {{lista:pausar_animacion}};
   const controles = [...document.querySelectorAll('button,[role=button],a,input[type=button],input[type=checkbox],[role=switch]')].filter(vis).filter(x => PAUSA.test(nom(x)))
@@ -175,4 +175,4 @@ def pausar_detener_ocultar(page, ctx=None):
     hay_movimiento = bool(info["animaciones"] or info["carruseles"] or info["videos"] or info["gifs"] or info["smil"])
     if not hay_movimiento:
         return "no_aplicable", []
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs
+    return veredicto(hs)

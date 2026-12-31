@@ -4,6 +4,10 @@
 class Contexto:
     def __init__(self, page, vigilante=None, interaccion=True, listas=None):
         self.page, self.vigilante, self.interaccion, self._memo = page, vigilante, interaccion, {}
+        self.nativos_restaurados = 0  # funciones nativas que la página había reemplazado y se restauraron antes del análisis
+        self.tiempos = {}  # ms por fase del análisis (axe, módulos, ubicaciones, capturas...)
+        self.modulos = {}  # tr_id -> (ms, correcto) de cada módulo propio ejecutado en la página
+        self.axe_ok = True
         self.huella = None  # datos de la página para los criterios que comparan varias páginas (se llena al terminar el análisis)
         self.listas = listas  # Listas de detección de la ejecución (ver analisis/listas.py); None = solo las distribuidas
 

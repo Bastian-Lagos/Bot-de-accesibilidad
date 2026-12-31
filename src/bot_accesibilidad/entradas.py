@@ -49,14 +49,22 @@ def construir_sitios(a):
         log.info("No se indicaron sitios: se evalúan los 10 sitios por defecto")
         sitios = list(config.SITIOS_POR_DEFECTO)
     vistos, out = set(), []
+    nombres = set()
     for n, u in sitios:
         k = normalizar(u)
         if k not in vistos:
             vistos.add(k)
-            out.append((n or sin_www(host(u)), u))
+            nombre, i = n or sin_www(host(u)), 1
+            while nombre in nombres:  # la barra de progreso y los reportes distinguen los sitios por su nombre
+                i += 1
+                nombre = f"{n or sin_www(host(u))} ({i})"
+            nombres.add(nombre)
+            out.append((nombre, u))
     if not out:
         raise ErrorParametro("Debe indicar al menos una dirección válida o --lista")
-    for campo in ("max_paginas", "max_subdominios", "max_por_patron"):
-        if getattr(a, campo) < 1:
+    for campo in ("max_paginas", "max_subdominios", "max_por_patron", "max_minutos_sitio"):
+        if getattr(a, campo, 1) < 1:
             raise ErrorParametro(f"--{campo.replace('_', '-')} debe ser un entero positivo")
+    if getattr(a, "paralelo", None) is not None and not 1 <= a.paralelo <= 4:
+        raise ErrorParametro("--paralelo debe ser un entero entre 1 y 4")
     return out

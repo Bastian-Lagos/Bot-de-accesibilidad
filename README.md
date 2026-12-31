@@ -79,7 +79,10 @@ bot-accesibilidad evaluar            # sin sitios: evalúa los 10 sitios por def
 |---|---|
 | `--max-paginas N` | Máximo de páginas por sitio (por defecto 10). |
 | `--max-subdominios N` | Capas de subdominios a evaluar (por defecto 4). |
+| `--max-minutos-sitio N` | Tiempo máximo por sitio en minutos (por defecto 30): al cumplirse, el sitio se informa como parcial con lo ya evaluado. |
 | `--max-por-patron N` | Páginas a evaluar por cada *tipo* de dirección (por defecto 1): `/12344` y `/72346` cuentan como el mismo tipo. |
+| `--paralelo N` | Sitios que se evalúan a la vez (1 a 4; cada uno usa su propio navegador). Por defecto es automático: hasta 3 según la cantidad de sitios. Cada sitio se sigue recorriendo página a página y con su pausa de cortesía, de modo que no se le exige más a un mismo servidor. |
+| `--sin-barra` | No muestra la barra de progreso (solo las líneas de registro). La barra tampoco aparece si la salida no es una terminal. |
 | `--imagenes si\|no` | Incluye capturas de pantalla de las infracciones. Si se omite, pregunta al iniciar. |
 | `--reportes unificado\|individual\|ambos` | Tipo de reporte. Si se omite, pregunta al terminar. |
 | `--metricas si\|no` | Guarda o no métricas de funcionamiento en esta ejecución (ver más abajo). |
@@ -88,6 +91,18 @@ bot-accesibilidad evaluar            # sin sitios: evalúa los 10 sitios por def
 | `--salida CARPETA` | Carpeta de salida (por defecto `salida`). |
 
 Códigos de salida: `0` correcto · `1` error de ejecución · `2` parámetros inválidos · `130` interrumpido con Ctrl + C.
+
+### Varios sitios a la vez y barra de progreso
+Con dos o más sitios el bot evalúa hasta tres a la vez (`--paralelo`). Los resultados son los mismos que en secuencia; solo cambia el tiempo y que cada línea del
+registro lleva el nombre del sitio entre corchetes. Cuando hay varios sitios a la vez, la tecla **S** para saltar una página se desactiva (no se sabría a cuál se refiere).
+
+La barra es una estimación: mientras un sitio sigue descubriendo páginas o subdominios su avance no pasa del 80 %, y llega al 100 % cuando termina; el total es el
+promedio de los sitios y nunca retrocede.
+
+### Enlaces que el bot no abre
+Aunque solo navega (nunca envía formularios ni hace clic), abrir una dirección con GET puede ejecutar una acción en algunos sitios. Por eso no visita enlaces como
+`/logout`, `/cerrar-sesion`, `/eliminar-cuenta`, `/borrar/12` ni `?action=delete`; quedan en «No evaluadas u omitidas» del reporte. La lista está en `config.py`
+(`SEGMENTOS_ACCION`, `CONSULTAS_ACCION`).
 
 ### Si una página tarda mucho
 A los 60 segundos de análisis en una página, el bot avisa y puede pulsar **S** para saltarla (en macOS y Linux, S y Enter); no se detiene el trabajo
@@ -101,7 +116,7 @@ salida/
 └─ Reporte_DD_MM_YYYY/
    ├─ reporte_<sitio>_<fecha>.pdf  reportes individuales
    ├─ reporte_unificado_<fecha>.pdf  resumen comparativo, índice y detalle de cada sitio
-   ├─ metricas_<fecha>.csv        solo si autorizó las métricas
+   ├─ metricas_<fecha>.xlsx       solo si autorizó las métricas (funcionamiento del bot)
    ├─ revision_manual/            revisión manual (siempre): hoja .xlsx de revisión + manual en PDF por sitio
    └─ capturas/                   solo con --imagenes si
 ```
@@ -150,7 +165,7 @@ Si desea mostrar imágenes en lugar de texto, ver `src/bot_accesibilidad/datos/r
 
 ## Métricas y privacidad (archivo `.env`)
 
-El bot puede guardar métricas de su propio funcionamiento (duración, páginas, errores, cobertura) **solo en su equipo**: no envía
+El bot puede guardar métricas de su propio **funcionamiento** (tiempo total y por página, tiempo por fase, páginas por minuto, reintentos, fallas de axe-core o de módulos, páginas lentas, alertas de salud; **no** los resultados de accesibilidad) **solo en su equipo**: no envía
 nada por Internet y no guarda datos personales (únicamente números de la ejecución, el sistema operativo y la versión de Python).
 
 - La **primera vez** el bot le pregunta si lo autoriza y guarda su respuesta en el archivo `.env` (en la carpeta desde la que ejecuta el comando).

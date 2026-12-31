@@ -73,7 +73,7 @@ def inicializar(ruta):
     """Abre la base (creándola o actualizándola si hace falta, de forma no destructiva) y devuelve la conexión."""
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(ruta)
+    con = sqlite3.connect(ruta, check_same_thread=False)  # varios hilos la usan, siempre a través del cerrojo del Repositorio
     con.execute("PRAGMA foreign_keys=ON")
     version = con.execute("PRAGMA user_version").fetchone()[0]
     if version > VERSION_ESQUEMA:

@@ -1,6 +1,8 @@
 """Puntaje de accesibilidad, esfuerzo de corrección y calificación en estrellas de un sitio."""
 from dataclasses import replace
 
+from bot_accesibilidad import config
+
 
 def agregar_sitio(paginas, matriz):
     """paginas: lista de PaginaEvaluada. Devuelve (info por criterio, puntaje, esfuerzo, excluidos)."""
@@ -55,12 +57,23 @@ def estrellas(puntaje, esfuerzo):
     return max(0.0, min(5, int(puntaje // 20)) - 0.5 * int((esfuerzo or 0) // 20))
 
 
+def cobertura(info, excluidos, matriz):
+    """% del peso de los criterios que se pudo evaluar, frente al de los que fallaron o no tienen evaluación (no cuentan los no aplicables
+    ni los pendientes de revisión humana). Un puntaje calculado con poca cobertura es solo referencial."""
+    fallidos = {t for t, motivo in excluidos if motivo in ("no_evaluable", "sin_cobertura")}
+    evaluado = sum(m["puntaje"] for m in matriz if "f" in info[m["id"]])
+    perdido = sum(m["puntaje"] for m in matriz if m["id"] in fallidos)
+    return 100 * evaluado / (evaluado + perdido) if evaluado + perdido else None
+
+
 def cerrar_sitio(S, matriz):
     """Calcula puntaje, esfuerzo, estrellas, estado y los indicadores de portada de un sitio ya recorrido."""
     S.n_ok = len(S.paginas)
     S.info, S.puntaje, S.esfuerzo, S.excluidos = agregar_sitio(S.paginas, matriz)
     S.estrellas = estrellas(S.puntaje, S.esfuerzo)
-    S.estado = "no_evaluable" if S.n_ok == 0 else ("parcial" if S.parcial else "evaluado")
+    S.cobertura = cobertura(S.info, S.excluidos, matriz)
+    baja = S.cobertura is not None and S.cobertura < config.COBERTURA_MIN
+    S.estado = "no_evaluable" if S.n_ok == 0 else ("parcial" if S.parcial or baja else "evaluado")
     con_fallos = [(t, i["fallos"]) for t, i in S.info.items() if i["fallos"]]
     S.mas_repetido = max(con_fallos, key=lambda x: x[1])[0] if con_fallos else "-"
     graves = [m for m in matriz if S.info[m["id"]]["paginas_infr"]]

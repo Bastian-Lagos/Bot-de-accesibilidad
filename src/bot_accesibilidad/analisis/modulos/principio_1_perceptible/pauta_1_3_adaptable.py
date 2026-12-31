@@ -4,9 +4,9 @@ TR-7, TR-8 y TR-9 solo señalan candidatos para revisión humana; los textos y n
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
 from bot_accesibilidad.analisis.modulos.huella import JS_MENUS
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis, nuevo_hallazgo, veredicto
 
-_VIS = "const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };"
+_VIS = js_vis()
 
 # ------------------------------------------------------------------ TR-7
 JS_ESTRUCTURA = "() => {" + JS_RUTA_UNICA + _VIS + r"""
@@ -71,7 +71,7 @@ def estructura_solo_visual(page, ctx=None):
                                  detalle=f"Está en {x['region']} y casi todo su texto son enlaces, pero no usa nav ni role=navigation." + (" La página no tiene ningún elemento de navegación marcado, por lo que un lector de pantalla no puede reconocer ni saltar al menú." if firme
                                          else " Si es un menú, una tecnología de apoyo no puede reconocerlo."),
                                  como_corregir='Envuelva el menú en un elemento nav (con aria-label si hay más de uno) o use role="navigation".'))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+    return veredicto(hs, True)
 
 
 # ------------------------------------------------------------------ TR-8
@@ -173,4 +173,4 @@ def orientacion(page, ctx=None):
         hs.append(nuevo_hallazgo("TR-10", "incompleto", "El código de la página intenta bloquear la orientación", "script", "",
                                  detalle="Se encontró una llamada a screen.orientation.lock en un script de la página.",
                                  como_corregir="Evite bloquear la orientación; si es esencial, documéntelo."))
-    return ("infraccion" if any(x.tipo == "violacion" for x in hs) else "sin_infraccion"), hs
+    return veredicto(hs)

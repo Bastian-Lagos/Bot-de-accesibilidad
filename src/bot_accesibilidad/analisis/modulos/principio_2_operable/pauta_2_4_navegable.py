@@ -11,7 +11,7 @@ from bot_accesibilidad.analisis import color
 from bot_accesibilidad.analisis.contexto import Contexto
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis, nuevo_hallazgo, veredicto
 
 MAX_HALLAZGOS = config.MAX_HALLAZGOS
 
@@ -70,11 +70,15 @@ def foco_visible(page, ctx=None):
         cambio = cambios(p.antes, p.despues)
         if cambio is None or _contorno_visible(p.despues["el"]) or cambio:
             continue
+        if not p.estable:
+            hs.append(nuevo_hallazgo("TR-30", "incompleto", "No se pudo medir el indicador de foco", p.sel, p.html,
+                                     detalle="El estilo seguía cambiando al medirlo (transición o animación); verifique a mano si se ve el foco."))
+            continue
         hs.append(nuevo_hallazgo(
             "TR-30", "violacion", "El elemento no muestra ningún indicador visible al recibir el foco", p.sel, p.html,
             detalle="Al enfocarlo no cambia el contorno, la sombra, el borde, el fondo, el color ni el subrayado (del elemento, su contenedor "
                     "ni sus pseudoelementos).", como_corregir="Defina un estilo :focus-visible con un contorno visible (outline) y no use outline: none."))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs
+    return veredicto(hs, True) if any(h.tipo == "incompleto" for h in hs) else veredicto(hs)
 
 
 # ------------------------------------------------------------------ TR-31
@@ -88,7 +92,9 @@ def _sombras(texto):
         if m.group(6):
             continue
         desenfoque, extension = float(m.group(4) or 0), float(m.group(5) or 0)
-        out.append((m.group(1), extension if extension else desenfoque / 2))
+        grosor = extension if extension else desenfoque / 2
+        if grosor > 0:  # una sombra de 0 px (0 0 0 0) no se ve: no es un indicador
+            out.append((m.group(1), grosor))
     return out
 
 
@@ -100,7 +106,15 @@ def _razon(texto_color, fondo):
 
 
 def evaluar_indicador(p):
-    """Clasifica el indicador de foco: ua (el del navegador), ok, falla, revisar o ninguno. Devuelve (estado, detalle)."""
+    """Clasifica el indicador de foco: ua (el del navegador), ok, falla, revisar o ninguno. Devuelve (estado, detalle).
+    Si el estilo seguía cambiando al medirlo (transición que no terminó), una falla no es concluyente y pasa a revisar."""
+    estado, detalle = _clasificar_indicador(p)
+    if estado == "falla" and not getattr(p, "estable", True):
+        return "revisar", "El indicador seguía cambiando al medirlo (transición o animación); no se pudo medir su valor final. " + detalle
+    return estado, detalle
+
+
+def _clasificar_indicador(p):
     d, a = p.despues["el"], (p.antes or {}).get("el", {})
     if d["outlineStyle"] == "auto":
         return "ua", ""
@@ -145,7 +159,7 @@ def apariencia_del_foco(page, ctx=None):
                                      detalle=detalle, como_corregir="Use un contorno de al menos 2 px con un contraste de 3:1 respecto del fondo."))
         elif estado == "revisar":
             hs.append(nuevo_hallazgo("TR-31", "incompleto", "No se pudo medir el indicador de foco", p.sel, p.html, detalle=detalle))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, any(h.tipo == "incompleto" for h in hs)
+    return veredicto(hs, any(h.tipo == "incompleto" for h in hs))
 
 
 # ------------------------------------------------------------------ TR-27
@@ -175,7 +189,7 @@ def orden_del_foco(page, ctx=None):
 # ------------------------------------------------------------------ TR-29: encabezados y etiquetas
 _JS_AUX = r"""
   const TOPE = {{num:max_candidatos_pagina}};
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis() + r"""
   const norm = t => t.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const solo = (re, t) => t.replace(new RegExp(re.source, 'gi'), '').replace(/[\W_\d]+/g, '') === '';
 """
@@ -273,7 +287,7 @@ def proposito_de_los_enlaces(page, ctx=None):
                                  detalle="El texto " + " y ".join(razones) + "." + (" No tiene texto alrededor ni nombre accesible que lo explique." if firme else
                                          " Verifique si el contexto o el nombre accesible explican su destino."),
                                  como_corregir="Escriba un texto que diga adónde lleva o qué hace (por ejemplo, «Descargar el formulario de postulación»), o agregue aria-label."))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+    return veredicto(hs, True)
 
 
 # ------------------------------------------------------------------ TR-28: múltiples vías (compara las páginas del sitio)

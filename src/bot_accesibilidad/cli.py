@@ -1,9 +1,11 @@
 """Interfaz de línea de comandos: argumentos y preguntas al usuario."""
 import argparse
 import sys
+import threading
 
 from bot_accesibilidad import config
 from bot_accesibilidad.entradas import ErrorParametro
+from bot_accesibilidad.progreso import ProgresoNulo
 
 
 class Interaccion:
@@ -12,6 +14,7 @@ class Interaccion:
     def __init__(self, a):
         self.a = a
         self.interactivo = sys.stdin.isatty()
+        self.progreso, self.pregunta = ProgresoNulo(), threading.Lock()
 
     def avisar(self, texto):
         print(texto)
@@ -75,7 +78,8 @@ class Interaccion:
         """Exige escribir CONTINUAR para evaluar otro dominio; sin terminal interactivo se cancela."""
         if not self.interactivo:
             return False
-        return input(f"⚠ La dirección inicial redirige a otro dominio: {destino}\n  Escriba CONTINUAR para evaluarlo: ").strip() == "CONTINUAR"
+        with self.progreso.pausa(), self.pregunta:  # una sola pregunta a la vez, con la barra oculta
+            return input(f"⚠ La dirección inicial redirige a otro dominio: {destino}\n  Escriba CONTINUAR para evaluarlo: ").strip() == "CONTINUAR"
 
 
 def construir_parser():
@@ -87,6 +91,11 @@ def construir_parser():
     ev.add_argument("--lista", help="archivo CSV (url,nombre) o TXT con los sitios")
     ev.add_argument("--max-paginas", type=int, default=10)
     ev.add_argument("--max-subdominios", type=int, default=4)
+    ev.add_argument("--max-minutos-sitio", type=int, default=config.MINUTOS_MAX_SITIO,
+                    help="tiempo máximo de evaluación de cada sitio, en minutos; al agotarse se entregan las páginas ya evaluadas")
+    ev.add_argument("--paralelo", type=int, default=None, metavar="N",
+                    help="sitios que se evalúan a la vez (1 a 4; cada uno usa su propio navegador). Por defecto: automático, hasta 3 según la cantidad de sitios")
+    ev.add_argument("--sin-barra", action="store_true", help="no muestra la barra de progreso (solo las líneas de registro)")
     ev.add_argument("--max-por-patron", type=int, default=1,
                     help="páginas a evaluar por cada tipo de dirección (p. ej. /articulos/{v}); por defecto 1")
     ev.add_argument("--reportes", choices=["unificado", "individual", "ambos"],

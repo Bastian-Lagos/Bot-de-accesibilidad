@@ -1,13 +1,17 @@
 """Caso de uso "evaluar": orquesta el entorno, la base de datos, el recorrido, los reportes y las métricas."""
 import json
 import logging
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
 
 from bot_accesibilidad.analisis import listas as listas_mod
 from bot_accesibilidad import config, entradas
-from bot_accesibilidad.rastreo import lanzador
+from bot_accesibilidad.analisis import modulos as modulos_mod
+from bot_accesibilidad.progreso import Progreso, ProgresoNulo
+from bot_accesibilidad.rastreo import lanzador, paralelo as paralelo_mod
+from bot_accesibilidad.reportes.formato import fecha_legible
 from bot_accesibilidad.analisis import matriz as matriz_mod
 from bot_accesibilidad.db import conexion, metricas
 from bot_accesibilidad.db.repositorio import Repositorio
@@ -46,6 +50,18 @@ def _generar_reportes(tipo, sitios, matriz, dir_rep, fecha):
     return rutas
 
 
+def _vigilar_cuelgues(rastreadores, detener):
+    """Avisa si una página lleva mucho tiempo sin avanzar (p. ej. el navegador no responde): el bot no puede forzar el cierre, pero la persona sí."""
+    avisadas = set()
+    while not detener.wait(15):
+        for r in list(rastreadores):
+            actual = r.pagina_actual
+            if actual and time.time() - actual[1] > config.TIEMPO_SIN_RESPUESTA and actual not in avisadas:
+                avisadas.add(actual)
+                log.warning(f"La página {actual[0]} lleva más de {config.TIEMPO_SIN_RESPUESTA // 60} minutos sin avanzar; si el navegador no responde, "
+                            "interrumpa con Ctrl+C: lo ya evaluado queda en la base de datos.")
+
+
 def ejecutar(a, ui):
     """Devuelve el código de salida: 0 correcto, 1 error de ejecución, 130 interrupción."""
     salida = Path(a.salida)
@@ -53,8 +69,13 @@ def ejecutar(a, ui):
     a.salida = salida
     inicio = datetime.now()
     fecha = inicio.strftime("%Y%m%d_%H%M%S")
-    logs.configurar(salida, fecha)
+    barra = Progreso() if Progreso.disponible() and not getattr(a, "sin_barra", False) else ProgresoNulo()
+    ui.progreso = barra
+    logs.configurar(salida, fecha, barra)
     sitios = entradas.construir_sitios(a)
+    paralelo = a.paralelo or paralelo_mod.trabajadores_por_defecto(len(sitios))
+    paralelo = max(1, min(paralelo, paralelo_mod.LIMITE_TRABAJADORES, len(sitios)))
+    a.paralelo = paralelo
     a.imagenes = ui.elegir_imagenes()
     if not verificador.asegurar_entorno(log.info):  # instala lo que falte
         return 1
@@ -87,7 +108,7 @@ def ejecutar(a, ui):
         log.error(f"No se pudo iniciar el navegador ({e}). Ejecute: python -m playwright install chromium")
         return 1
 
-    log.info(f"Bot de accesibilidad {config.VERSION} · {len(sitios)} sitio(s) · máx. páginas={a.max_paginas} · "
+    log.info(f"Bot de accesibilidad {config.VERSION} · {len(sitios)} sitio(s) · en paralelo={paralelo} · máx. páginas={a.max_paginas} · "
              f"máx. capas de subdominios={a.max_subdominios} · imágenes={'sí' if a.imagenes else 'no'} · "
              f"métricas={'sí' if con_metricas else 'no'} · interacción={'no' if a.sin_interaccion else 'sí'} · salida={salida}")
     dir_rel = f"Reporte_{inicio:%d_%m_%Y}"  # imágenes y reportes de la ejecución
@@ -95,25 +116,38 @@ def ejecutar(a, ui):
                             "max_por_patron": a.max_por_patron, "imagenes": a.imagenes, "metricas": con_metricas,
                             "salida": str(salida)}, hash_m)
     limitador = LimitadorRitmo()
-    rastreador = Rastreador(a, matriz, axe_js, axe_es, browser, repo, limitador, ui.confirmar_redireccion, dir_rel, fecha)
+    detener = threading.Event()
+    rastreadores = []
+
+    def crear(b):
+        r = Rastreador(a, matriz, axe_js, axe_es, b, repo, limitador, ui.confirmar_redireccion, dir_rel, fecha,
+                       progreso=barra, detener=detener, paralelo=paralelo)
+        rastreadores.append(r)
+        return r
+    threading.Thread(target=_vigilar_cuelgues, args=(rastreadores, detener), daemon=True).start()
     resultados, codigo, t0 = [], 0, time.time()
+    modulos_mod.cargar()  # los módulos se importan una vez, antes de que varios hilos los usen
+    if paralelo > 1:  # cada trabajador crea su propio navegador; el principal solo verificó que se puede iniciar
+        browser.close()
+        pw.stop()
+        browser = pw = None
+    barra.iniciar([n for n, _ in sitios])
     try:
-        for nombre, url in sitios:
-            try:
-                resultados.append(rastreador.evaluar_sitio(nombre, url))
-            except KeyboardInterrupt:
-                raise
-            except Exception as e:  # un sitio con falla no detiene la ejecución
-                log.error(f"Error inesperado en {nombre}: {e}")
-                codigo = 1
+        resultados, hubo_error = paralelo_mod.evaluar(sitios, crear, paralelo, detener, navegador_principal=browser)
+        codigo = 1 if hubo_error else 0
         repo.cerrar_ejecucion("completada")
     except KeyboardInterrupt:
+        detener.set()
+        barra.terminar()
         repo.cerrar_ejecucion("interrumpida")
         log.warning("Ejecución interrumpida por el usuario")
         return 130
     finally:
-        browser.close()
-        pw.stop()
+        detener.set()  # detiene también al vigilante de cuelgues
+        barra.terminar()
+        if browser is not None:
+            browser.close()
+            pw.stop()
     duracion = time.time() - t0
 
     tipo = ui.elegir_reportes()
@@ -122,15 +156,27 @@ def ejecutar(a, ui):
         rutas = _generar_reportes(tipo, resultados, matriz, dir_rep, fecha)
         from bot_accesibilidad.reportes.revision.generar import generar as generar_revision  # guía de revisión manual (obligatoria)
         rutas += generar_revision(resultados, matriz, dir_rep, fecha)
-        if con_metricas:
-            filas = metricas.registrar(con, repo.eid, resultados, matriz, limitador, duracion, config.VERSION)
-            dir_rep.mkdir(parents=True, exist_ok=True)
-            rutas.append(metricas.exportar_csv(dir_rep / f"metricas_{fecha}.csv", filas, duracion))
     except Exception as e:
-        log.error(f"Falla al generar reportes o métricas: {e}")
+        log.error(f"Falla al generar reportes: {e}")
         codigo = 1
+    try:
+        m = metricas.calcular(resultados, duracion, getattr(a, "paralelo", 1) or 1)
+        salud = metricas.evaluar_salud(m)
+        if con_metricas:
+            metricas.registrar(con, repo.eid, m, salud, config.VERSION)
+            dir_rep.mkdir(parents=True, exist_ok=True)
+            rutas.append(metricas.exportar_xlsx(dir_rep / f"metricas_{fecha}.xlsx", m, salud, fecha_legible(fecha), config.VERSION))
+    except Exception as e:
+        log.error(f"Falla al calcular las métricas de funcionamiento: {e}")
+        salud, codigo = [], 1
     log.info("— Resumen —")
     log.info(f"Sitios: {len(resultados)} · páginas evaluadas: {sum(S.n_ok for S in resultados)} · duración: {duracion:.0f} s")
+    if salud:
+        estado = metricas.estado_general(salud)
+        log.info(f"Funcionamiento del bot: {estado}" + ("" if estado == metricas.OK else " (detalle a continuación)"))
+        for nivel, nombre, detalle in salud:
+            if nivel in (metricas.AVISO, metricas.ALERTA):
+                (log.warning if nivel == metricas.ALERTA else log.info)(f"  [{nivel}] {nombre}: {detalle}")
     for r in rutas:
         log.info(f"Archivo generado: {r}")
     log.info(f"Base de datos: {salida / 'resultados.sqlite'}")

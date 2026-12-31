@@ -5,6 +5,7 @@ from pathlib import Path
 from bot_accesibilidad import config
 from bot_accesibilidad.rastreo import lanzador
 from bot_accesibilidad.analisis import matriz as matriz_mod
+from bot_accesibilidad.reportes.formato import fecha_legible
 
 CSS = """
 @page { size: A4; }
@@ -36,7 +37,7 @@ def html_guia(d, matriz, fecha):
     titulo = f"Manual de la revisión manual de accesibilidad: {S.nombre}"
     h = [f'<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>{escape(titulo)}</title><style>{CSS}</style></head><body><main>']
     h.append(f'<section style="break-before:auto"><h1>{escape(titulo)}</h1><p>Dirección inicial: {escape(S.url)}<br>'
-             f'Ejecución del {escape(fecha)} · Versión del bot {escape(config.VERSION)} · Páginas evaluadas: {len(d.urls)}</p>')
+             f'Ejecución del {escape(fecha_legible(fecha))} · Versión del bot {escape(config.VERSION)} · Páginas evaluadas: {len(d.urls)}</p>')
     h.append(f'<table><caption>Resultado de la evaluación automática</caption><tbody>'
              f'<tr><th scope="row">Puntaje de accesibilidad</th><td>{S.puntaje:.1f} / 100</td></tr>'
              f'<tr><th scope="row">Esfuerzo de corrección</th><td>{S.esfuerzo:.1f} / 100</td></tr>'

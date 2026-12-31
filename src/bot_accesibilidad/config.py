@@ -26,7 +26,14 @@ AXE_VERSION = "4.10.2"
 
 # --- cortesía y límites del recorrido
 EXT_EXCLUIDAS = (".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".zip")
-RETARDO_MIN, TOPE_ESPERA, TIMEOUT_NAV, REINTENTOS, UMBRAL_BLOQUEOS = 2.0, 300, 30_000, 2, 3
+# Enlaces que, al abrirse con GET, pueden ejecutar una acción en el sitio (cerrar la sesión, eliminar, dar de baja): el bot no los visita.
+# Se compara con cada segmento completo de la ruta (en minúsculas) o con su inicio seguido de guion o guion bajo; es deliberadamente corto.
+SEGMENTOS_ACCION = ("logout", "log-out", "signout", "sign-out", "cerrar-sesion", "cerrar_sesion", "cerrarsesion", "desconectar", "unsubscribe",
+                    "desuscribir", "delete", "eliminar", "borrar")
+CONSULTAS_ACCION = ("action=logout", "action=delete", "action=signout", "accion=cerrar", "accion=eliminar", "accion=borrar", "logout=1", "delete=1")
+RETARDO_MIN, TOPE_ESPERA, TIMEOUT_NAV, REINTENTOS, UMBRAL_BLOQUEOS = 2.0, 120, 30_000, 2, 3
+ESPERA_TOTAL_SITIO = 240  # segundos máximos que se espera por límites de tasa (429/503) en un mismo sitio
+MINUTOS_MAX_SITIO = 30  # tiempo máximo de evaluación de un sitio; al agotarse se entregan las páginas ya evaluadas
 FIRMAS_OVERLAY = {"userway.org": "UserWay", "acsbapp.com": "accessiBe", "accessibe.com": "accessiBe",
                   "audioeye.com": "AudioEye", "equalweb.com": "EqualWeb", "reciteme.com": "Recite Me"}
 
@@ -40,11 +47,16 @@ CAPTURA_INTENTOS_POR_CRITERIO = 5
 
 # --- interacción con la página: teclado y puntero (solo Tab, Shift+Tab, Escape y movimiento del puntero; nunca Enter, espacio ni clics)
 TECLADO_PULSACIONES_POR_SEGUNDO = 10  # ritmo máximo; baja solo si la página tarda en responder
-TECLADO_MAX_SEGURIDAD = 3000  # guarda contra bucles infinitos; no limita la evaluación de un sitio normal
+TECLADO_MAX_SEGURIDAD = 600  # pulsaciones máximas del recorrido de una página (60 s al ritmo normal); un recorrido más largo se da por parcial
 TECLADO_MAX_PULSACIONES_MARCO = 80  # pulsaciones seguidas dentro de un mismo marco (iframe) antes de darlo por atrapado
 HOVER_MAX_ELEMENTOS = 15  # elementos con contenido al pasar el puntero que se prueban por página
 FOCO_SALTO_ATRAS_PX = 720  # TR-27 (valor provisional): retroceso vertical del foco que se señala para revisión
 FOCO_GROSOR_MIN_PX, FOCO_CONTRASTE_MIN = 2, 3.0  # TR-31: grosor y contraste mínimos del indicador de foco
+
+TIEMPO_SIN_RESPUESTA = 600  # s: si una página lleva tanto sin avanzar, se avisa (puede ser un cuelgue del navegador; Ctrl+C interrumpe la ejecución)
+ESPERA_LOAD = 15_000  # ms que se espera al evento «load» tras el DOM (si no llega, se analiza igual)
+COBERTURA_MIN = 70  # % de cobertura por debajo del cual el sitio se marca como «parcial» y su puntaje como referencial
+ESTABILIDAD_DOM_MS, ESTABILIDAD_MAX_MS = 1000, 6000  # espera a que la página deje de cambiar (aplicaciones que dibujan tras la carga)
 
 # --- tiempo por página
 TIEMPO_AVISO_PAGINA = 60  # segundos de análisis tras los cuales se ofrece saltar la página

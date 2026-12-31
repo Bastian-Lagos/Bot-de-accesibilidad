@@ -18,7 +18,7 @@ cli / ejecucion ──► rastreo ──► analisis ──► (modulos)
 | Carpeta | Responsabilidad |
 |---|---|
 | `entorno/` | Verificar e instalar dependencias (`verificador.py`); preferencias y consentimiento de métricas en `.env` (`preferencias.py`). |
-| `db/` | Esquema v5, verificación y migración con permiso (idempotente) (`conexion.py`), escritura (`repositorio.py`), métricas y CSV (`metricas.py`). |
+| `db/` | Esquema v6, verificación y migración con permiso (idempotente) (`conexion.py`), escritura (`repositorio.py`), métricas de funcionamiento y Excel (`metricas.py`). |
 | `rastreo/` | Alcance y patrones de URL (`alcance.py`), `robots.txt` (`robots.py`), ritmo (`ritmo.py`), recorrido de sitios (`navegador.py`). |
 | `analisis/` | Matriz (`matriz.py`), axe-core (`axe.py`), ubicación «dónde está» (`ubicacion.py`), consolidación y puntuación. |
 | `analisis/modulos/` | Módulos propios por criterio, **un archivo por pauta SENADIS dentro de una carpeta por principio**. |
@@ -87,10 +87,35 @@ verifica/crea la base (con permiso) → carga la matriz y axe-core → decide so
 recorre las páginas y, en cada una, `consolidacion.analizar_pagina` ejecuta axe-core, los módulos de la fase «escritorio», las
 ubicaciones, las capturas y los módulos de la fase «final», y guarda la huella de la página (`analisis/modulos/huella.py`) → al terminar el recorrido, los módulos de la fase «sitio» comparan las huellas (TR-28, 41, 42 y 43) y completan los resultados de cada página → se guardan los resultados → reportes, guía de revisión manual y métricas.
 
+## Robustez y alcance del análisis
+
+- **Una página nunca pierde el sitio:** una falla durante el análisis de una página (navegación a mitad de la evaluación, excepción inesperada) se registra como incidencia, la página se reintenta y, si sigue fallando, se omite; el resto del recorrido continúa. El recorrido tiene además un presupuesto de tiempo por sitio (`--max-minutos-sitio`, `config.MINUTOS_MAX_SITIO`) y un tope de espera acumulada por límites de velocidad (`config.ESPERA_TOTAL_SITIO`).
+- **Cortafuegos de red a prueba de fallos:** `Rastreador._filtrar` bloquea ante cualquier error inesperado (incluida una solicitud cuyo marco ya no existe).
+- **Funciones nativas protegidas:** `analisis/escuchas.py` guarda una copia de las funciones nativas que usa el análisis (`Set`, `Array.prototype`, `Element.prototype.closest`, `JSON`, etc.) y `window.__botRestaurar()` las devuelve a su valor original si la página las reemplazó. Se llama antes de recolectar enlaces y antes de axe-core.
+- **Aplicaciones que dibujan tarde:** tras la carga el bot espera a que el DOM deje de cambiar (`ESTABILIDAD_DOM_MS`, tope `ESTABILIDAD_MAX_MS`). Los enlaces se recolectan también dentro de componentes web abiertos (shadow DOM) y de marcos del mismo origen; axe-core se inyecta en cada marco.
+- **Puntaje honesto:** `puntuacion.cobertura` calcula qué porcentaje del peso de los criterios pudo evaluarse. Bajo `config.COBERTURA_MIN` (70 %) el sitio queda «parcial» y el reporte lo advierte: un puntaje alto con muchos criterios sin evaluar es solo referencial.
+- **Límites conocidos:** el contenido que se dibuja después de `ESTABILIDAD_MAX_MS`, los shadow DOM cerrados y los marcos de otro origen no se recorren. Una página con decenas de miles de elementos puede agotar el tope por página y quedar con criterios no evaluables (se refleja en la cobertura).
+
+## Varios sitios a la vez
+
+`rastreo/paralelo.py` reparte los sitios entre trabajadores (hilos). Cada trabajador crea su propio Playwright y su propio navegador (la API síncrona no se comparte entre hilos) y toma el siguiente sitio de una cola; cada sitio se recorre igual que antes. Lo compartido es seguro para varios hilos: `Repositorio` (cerrojo reentrante y conexión SQLite con `check_same_thread=False`), `LimitadorRitmo` (cada hilo reserva su turno por sitio) y el registro (`FiltroSitio` antepone `[sitio]`). Con un solo trabajador no se crean hilos: se usa el navegador ya iniciado. Ctrl+C activa un `Event` que cada recorrido revisa entre páginas. Con varios sitios a la vez no se escucha la tecla S del vigilante.
+
+## Barra de progreso
+
+`progreso.py`: `Progreso` calcula el avance (cada sitio en curso aporta como máximo el 80 % hasta terminar; total = promedio; nunca retrocede) y lo dibuja en una línea; `ManejadorConsola` borra y vuelve a dibujar la barra alrededor de cada mensaje del registro. Solo se activa con terminal interactiva.
+
+## Métricas de funcionamiento
+
+Responden «¿trabajó bien el bot en esta ejecución?», no «¿qué resultados dio?». Cada página registra su telemetría (`Sitio.telemetria`): tiempo total y por fase (navegación, estabilidad, axe-core, módulos, ubicaciones y capturas), espera de cortesía, tamaño del DOM, si axe-core y los módulos funcionaron y si el análisis se cortó. `db/metricas.py` resume (`calcular`), compara con umbrales de salud (`evaluar_salud`: OK / AVISO / ALERTA) y, solo con consentimiento, guarda en las tablas `funcionamiento_*` y en `metricas_<fecha>.xlsx`. El estado general y los avisos se muestran siempre al final de la ejecución.
+
+## Código compartido de los módulos
+
+`analisis/modulos/utilidades.py` concentra lo que usan varios módulos: `JS_RUTA_UNICA`, `JS_ESTILO`, `js_vis(...)` (visibilidad, con sus variantes de tamaño y opacidad), `veredicto(hallazgos)` y `nuevo_hallazgo`. Lo que usa un solo archivo se queda en ese archivo.
+
 ## Base de datos
 
-Tablas: `ejecucion`, `sitio_ejecucion`, `pagina`, `resultado_criterio`, `hallazgo` (resultados) y `metrica_ejecucion`, `metrica_sitio`,
-`incidencia` (métricas, solo con consentimiento) y `revision_sitio`, `revision_veredicto` (revisiones manuales registradas con `bot-accesibilidad revisar`). El esquema lleva su versión en `PRAGMA user_version`; al iniciar, el bot verifica la base y,
+Tablas: `ejecucion`, `sitio_ejecucion`, `pagina`, `resultado_criterio`, `hallazgo` (resultados) y `funcionamiento_ejecucion`, `funcionamiento_pagina`, `funcionamiento_modulo`,
+`incidencia` (métricas de funcionamiento, solo con consentimiento; `metrica_ejecucion` y `metrica_sitio` quedaron en desuso desde la versión 0.1.9) y `revision_sitio`, `revision_veredicto` (revisiones manuales registradas con `bot-accesibilidad revisar`). El esquema lleva su versión en `PRAGMA user_version`; al iniciar, el bot verifica la base y,
 si falta o es antigua, pide permiso antes de crearla o migrarla.
 
 ## Red y seguridad de los módulos propios

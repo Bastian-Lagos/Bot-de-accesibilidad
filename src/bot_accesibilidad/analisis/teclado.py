@@ -30,14 +30,27 @@ JS_PREPARAR = "() => {" + JS_RUTA_PROFUNDA + JS_ESTILO + r"""
   return {esperados};
 }"""
 
-JS_PARADA = "() => {" + JS_RUTA_PROFUNDA + JS_ESTILO + r"""
+# Al enfocar, muchos sitios animan el indicador (transition sobre box-shadow, outline o color). Medirlo de inmediato da valores a medias
+# («sombra de 0 px»); por eso se espera a que terminen las animaciones finitas del elemento y, por si el cambio no es una transición CSS,
+# se repite la lectura hasta que dos seguidas coincidan (máximo ~300 ms). Si no se estabiliza, `estable` es falso y los criterios de foco
+# no lo toman como prueba de infracción.
+JS_PARADA = "async () => {" + JS_RUTA_PROFUNDA + JS_ESTILO + r"""
   let a = document.activeElement;
   while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
   if (!a || a === document.body || a === document.documentElement) return null;
+  const esp = ms => new Promise(r => setTimeout(r, ms));
+  let estable = true;
+  try {
+    const fin = a.getAnimations({subtree: true}).filter(x => { const t = x.effect && x.effect.getComputedTiming(); return t && isFinite(t.endTime); });
+    if (fin.length) await Promise.race([Promise.allSettled(fin.map(x => x.finished)), esp(600)]);
+    let previo = JSON.stringify(estilo(a));
+    estable = false;
+    for (let i = 0; i < 10; i++) { await esp(30); const actual = JSON.stringify(estilo(a)); if (actual === previo) { estable = true; break; } previo = actual; }
+  } catch (e) { estable = true; }
   const r = a.getBoundingClientRect();
   return {sel: rutaProf(a), tag: a.tagName.toUpperCase(), rol: a.getAttribute('role'), tabindex: a.tabIndex, attrTab: a.getAttribute('tabindex'),
     rect: {x: r.x, y: r.y + window.scrollY, w: r.width, h: r.height}, visible: r.width > 0 && r.height > 0,
-    antes: (window.__botAntes && window.__botAntes.get(a)) || null, despues: estilo(a), fondo: fondo(a), fondoPadre: a.parentElement ? fondo(a.parentElement) : null, html: a.outerHTML.slice(0, 500)};
+    antes: (window.__botAntes && window.__botAntes.get(a)) || null, despues: estilo(a), fondo: fondo(a), fondoPadre: a.parentElement ? fondo(a.parentElement) : null, html: a.outerHTML.slice(0, 500), estable};
 }"""
 
 
@@ -56,6 +69,7 @@ class Parada:
     fondo: list | None
     fondo_padre: list | None
     html: str
+    estable: bool = True  # el estilo dejó de cambiar tras el foco (las transiciones terminaron)
 
 
 @dataclass
@@ -70,7 +84,7 @@ class Recorrido:
 def _a_parada(info, n):
     return Parada(n=n, sel=info["sel"], tag=info["tag"], rol=info["rol"], tabindex=info["tabindex"], attr_tab=info["attrTab"],
                   rect=info["rect"], visible=info["visible"], antes=info["antes"], despues=info["despues"],
-                  fondo=info["fondo"], fondo_padre=info["fondoPadre"], html=info["html"])
+                  fondo=info["fondo"], fondo_padre=info["fondoPadre"], html=info["html"], estable=info.get("estable", True))
 
 
 def _puede_salir(page, sel):

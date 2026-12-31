@@ -6,11 +6,11 @@ módulos leen la estructura de cada formulario (campos obligatorios, formatos, z
 entregan como lista de formularios por revisar, con los datos que la persona revisora necesita. Solo el bloqueo del pegado en campos de acceso se marca como infracción."""
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis, nuevo_hallazgo, veredicto
 
 _BASE = JS_RUTA_UNICA + r"""
   const TOPE = {{num:max_candidatos_pagina}};
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis() + r"""
   const norm = t => (t || '').trim().replace(/\s+/g, ' ');
   const CAMPOS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]):not([type=search]),select,textarea';
   const formularios = () => [...document.querySelectorAll('form')].filter(f => vis(f) && [...f.querySelectorAll(CAMPOS)].some(vis) && !f.matches('[role=search]'));
@@ -150,7 +150,7 @@ def autenticacion_accesible(page, ctx=None):
             hs.append(nuevo_hallazgo("TR-48", "incompleto", "Prueba de verificación (CAPTCHA) en la página: verifique que exista una alternativa", c["sel"], c["html"],
                                      detalle="Se detectó un CAPTCHA" + (" junto a un campo de contraseña." if c["login"] else ".") + " Si exige reconocer, transcribir o resolver algo, debe existir un método alternativo.",
                                      como_corregir="Ofrezca una alternativa que no exija una prueba cognitiva (por ejemplo, un código por correo o un enlace de acceso)."))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+    return veredicto(hs, True)
 
 
 JS_REDUNDANTE = "() => {" + _BASE + r"""

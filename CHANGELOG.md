@@ -2,6 +2,44 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.1.9] - 2026-12-31
+
+Versión de mejoras varias, a partir de 10 sitios de prueba con casos límite (marcos y shadow DOM, aplicaciones de una sola página, trampas de teclado, funciones nativas reemplazadas, páginas gigantes, redirecciones en bucle, ventanas emergentes y descargas, estados HTTP raros, Unicode y trampas de rastreo).
+
+### Agregado
+- Cobertura del análisis por sitio (`Sitio.cobertura`): porcentaje del peso de los criterios que pudo evaluarse. Bajo el 70 % el sitio queda «parcial» y el reporte lo advierte; se muestra en el reporte de cada sitio y en el resumen del reporte unificado.
+- Presupuesto de tiempo por sitio (`--max-minutos-sitio`, 30 por defecto): al agotarse, el sitio se informa como parcial con lo ya evaluado. Una excepción durante el recorrido también conserva las páginas ya evaluadas.
+- Pruebas en `tests/test_robustez.py` y sección «Robustez y alcance del análisis» en `docs/arquitectura.md`.
+- Gráfico de barras en la portada con los criterios con más elementos afectados: en cada reporte individual, solo del sitio; en el unificado, de todos los sitios. Cada barra se rotula «TR-XX Nombre» (máximo 30 caracteres de nombre, con «...» si se corta) y junto a ella se anota cuántas páginas tienen la infracción.
+- Pruebas en `tests/test_funcionamiento.py` y `tests/test_foco_transiciones.py`.
+- Evaluación de varios sitios a la vez (`--paralelo N`, 1 a 4; por defecto automático, hasta 3). Cada trabajador usa su propio navegador; el resultado de cada sitio es el mismo que en secuencia y el tiempo baja de forma casi proporcional (6 sitios de prueba: 149 s → 55 s con 3 trabajadores). Con varios sitios a la vez, cada línea del registro lleva `[sitio]` y la tecla S del vigilante se desactiva.
+- Barra de progreso en la terminal (`--sin-barra` para ocultarla): estimación que no pasa del 80 % por sitio mientras siga descubriendo páginas, llega al 100 % al terminar y nunca retrocede; muestra sitios completados, páginas, tiempo y el sitio en curso.
+- El bot no abre enlaces que podrían ejecutar una acción con un simple GET (`/logout`, `/cerrar-sesion`, `/eliminar-cuenta`, `/borrar/12`, `?action=delete`…); se informan como omitidos. Lista editable en `config.py`.
+- Aviso cuando una página lleva más de 10 minutos sin avanzar.
+- Pruebas en `tests/test_paralelo_progreso.py`; 20 sitios de casos límite adicionales (documentos rotos, tipos de contenido raros, formularios y acciones peligrosas, páginas enormes, cuelgues, subdominios, codificaciones, CSS extremo, multimedia, hostilidad de rendimiento, permisos y SSRF, recursos externos, esquemas raros, trampas de rastreo, `file://`, tres variantes de robots.txt, HTTP corrupto, peor y mejor página) sin que el bot enviara ninguna solicitud que no fuera GET.
+
+### Corregido
+- Una ventana emergente o un marco sin solicitud disponible hacía caer el cortafuegos de red y todo el sitio quedaba sin evaluar; ahora cualquier error del filtro bloquea la solicitud y el recorrido sigue.
+- Una navegación a mitad del análisis (redirecciones por JavaScript, meta-refresh) hacía perder todas las páginas ya evaluadas del sitio; ahora la página se reintenta y, si falla, se omite y se registra una incidencia.
+- Una respuesta 429/503 con `Retry-After` alto podía dejar el bot esperando casi 15 minutos; el tope por espera baja a 120 s y se agrega un tope acumulado por sitio (240 s).
+- Una página que reemplaza funciones nativas del navegador (`Set`, `closest`, `getComputedStyle`, `JSON.stringify`…) dejaba sin evaluar decenas de criterios y aun así recibía 100 puntos; ahora las funciones se restauran antes de analizar.
+- El contenido de los `iframe` no se analizaba con axe-core; ahora axe-core se inyecta en cada marco.
+- Las aplicaciones que dibujan su contenido poco después de la carga se evaluaban con el texto «Cargando…» y sin enlaces; ahora se espera a que el DOM se estabilice (hasta 6 s).
+- Los enlaces dentro de componentes web (shadow DOM abierto) y de marcos del mismo origen no se recorrían.
+- Un `iframe` bloqueado o con error (por ejemplo `file://`) dejaba al bot esperando para siempre al cargar axe-core en el marco; ahora solo se carga en marcos `http(s)` ya cargados y con tiempo máximo.
+- Una página que nunca dispara el evento «load» (un video o una conexión que no termina) dejaba al sitio como no evaluable; ahora se espera al DOM y, con tope de 15 s, a «load», y se analiza igual.
+- Una página que hace caer el navegador (20 mil o más elementos, poca memoria) se registraba como evaluada con casi todos los criterios no evaluables; ahora se registra como error, sin reintentos inútiles.
+- TR-31 y TR-30 marcaban como infracción indicadores de foco que el sitio anima con una transición CSS (por ejemplo, `transition: box-shadow`): el bot medía el estilo apenas se pulsaba Tab y leía valores a medias («sombra de 0 px, contraste 1.0:1»). En una ejecución real de ChileAtiende esto subió TR-31 de 11 a 222 elementos sin que el sitio hubiera empeorado. Ahora el bot espera a que terminen las animaciones del elemento enfocado y repite la lectura hasta que dos seguidas coinciden (máximo ~0,9 s); si el indicador sigue cambiando, queda **a revisión** y no como infracción. Una sombra de 0 px ya no se cuenta como indicador.
+- Dos sitios con el mismo nombre (por ejemplo, el mismo dominio con distinto puerto) se distinguen como «nombre (2)».
+
+### Cambiado
+- Tope del recorrido del teclado por seguridad: 3000 → 600 pulsaciones (páginas con miles de enlaces tardaban unos 150 s solo en ese criterio).
+- Las métricas se rehicieron: ahora miden el **funcionamiento del bot** (duración total, tiempo por página y por fase, páginas por minuto, espera de cortesía, reintentos, fallas de axe-core y de módulos, páginas lentas o de tamaño extremo, tiempo por módulo) y no los resultados de accesibilidad. Se guardan, solo con consentimiento, en `metricas_<fecha>.xlsx` (hojas Resumen, Salud, Sitios, Páginas y Módulos) y en las tablas nuevas `funcionamiento_*`. Al terminar, la terminal muestra siempre el estado general (OK / AVISO / ALERTA) y los avisos.
+- Esquema de la base de datos v6: agrega `funcionamiento_ejecucion`, `funcionamiento_pagina` y `funcionamiento_modulo`; migración idempotente. Las tablas `metrica_ejecucion` y `metrica_sitio` quedan en desuso (no se borran).
+- Reportes PDF: fechas como DD/MM/AAAA HH:MM, encabezados y tablas con la paleta de la guía de revisión manual, filas alternadas, estado del sitio en color (siempre acompañado de texto) y pie de página con línea.
+- Menos código repetido en los módulos: la función de visibilidad (`js_vis`) y el veredicto (`veredicto`) están definidos una sola vez en `analisis/modulos/utilidades.py`.
+- `LimitadorRitmo` es seguro para varios hilos; `Repositorio` serializa sus escrituras.
+
 ## [0.1.8] - 2026-12-30
 
 ### Agregado

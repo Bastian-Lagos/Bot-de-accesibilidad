@@ -9,6 +9,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from bot_accesibilidad import config
+from bot_accesibilidad.reportes.formato import fecha_legible
 from bot_accesibilidad.reportes.revision.datos import VEREDICTOS, clave_pagina
 from bot_accesibilidad.reportes.revision.recalculo import Modelo
 
@@ -70,7 +71,7 @@ def crear(ruta, d, matriz, fecha):
     ws.column_dimensions["A"].width = 110
     texto = [
         (f"Revisión manual de accesibilidad: {S.nombre}", True),
-        (f"Dirección inicial: {S.url} · Ejecución del {fecha} · Versión del bot {config.VERSION}", False),
+        (f"Dirección inicial: {S.url} · Ejecución del {fecha_legible(fecha)} · Versión del bot {config.VERSION}", False),
         ("", False),
         ("Cómo usar esta hoja", True),
         ("1. En «Resumen» escriba un apodo para cada revisor (no escriba nombres reales ni datos personales; es solo un identificador).", False),

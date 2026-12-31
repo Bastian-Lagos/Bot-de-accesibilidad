@@ -8,7 +8,7 @@ escuchas de eventos de la página y deja el resto a revisión humana.
 """
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis, nuevo_hallazgo
 from bot_accesibilidad.analisis.privacidad import limpiar_html
 from bot_accesibilidad.modelos import Hallazgo
 
@@ -57,7 +57,7 @@ def tamano_objetivo(page, ctx=None):
 # ------------------------------------------------------------------ TR-32, 33, 35 y 36: gestos, cancelación, movimiento y arrastre
 _JS_BASE = JS_RUTA_UNICA + r"""
   const TOPE = {{num:max_candidatos_pagina}};
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis() + r"""
   const esc = (window.__botEscuchas || []).filter(x => x[1] instanceof Element);
   const marca = e => ((typeof e.className === 'string' ? e.className : '') + ' ' + (e.id || '') + ' ' + (e.getAttribute('src') || '') + ' ' + (e.getAttribute('data-widget') || ''));
 """

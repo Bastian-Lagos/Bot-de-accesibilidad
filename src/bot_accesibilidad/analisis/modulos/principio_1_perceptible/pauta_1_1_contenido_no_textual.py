@@ -4,7 +4,7 @@ axe-core detecta imágenes sin atributo alt; este módulo revisa las que sí lo 
 un nombre de archivo (IMG_0231.jpg) o una palabra de relleno («imagen», «foto»). Combina varios factores y no se apoya en una sola señal."""
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo, veredicto
 
 JS_ALT = "() => {" + JS_RUTA_UNICA + r"""
   const MARC = {{lista:alt_marcador}}, ARCH = {{lista:alt_archivo}}, SEC = {{lista:seccion_otra_unidad}};
@@ -49,4 +49,4 @@ def alternativa_con_valor_inutil(page, ctx=None):
             detalle=(f"El alt {motivo}" + (" y la imagen es un enlace o botón" if o["enlace"] and not o["archivo"] else "") + "." +
                      (" Está en una sección que suele publicar otra unidad (noticias, galería...): revise si corresponde." if o["externa"] else "")),
             como_corregir="Describa en pocas palabras lo que muestra la imagen o la acción del enlace; si es decorativa, use alt vacío (alt=\"\")."))
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs, True
+    return veredicto(hs, True)

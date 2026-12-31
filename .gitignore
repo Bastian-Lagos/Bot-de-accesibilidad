@@ -12,6 +12,10 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 
 # Preferencias personales del usuario
 .env
@@ -20,6 +24,14 @@ dist/
 salida/
 *.sqlite
 *.log
+salida_prueba/
+
+# Carpetas de reportes y capturas generadas por el bot si se ejecutó con otra --salida dentro del proyecto
+Reporte_*/
+
+# Archivos de prueba y temporales
+*.tmp
+*.bak
 
 # Editores y sistema
 .vscode/

@@ -1,11 +1,11 @@
 """Pauta 4.1 (Compatible): TR-52 (mensajes de estado)."""
 from bot_accesibilidad.analisis.listas import de as listas_de
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis, nuevo_hallazgo
 
 JS_ESTADO = "() => {" + JS_RUTA_UNICA + r"""
   const MSG = {{lista:mensaje_estado}}, CONT = {{lista:contenedor_mensaje}}, MAXL = {{num:largo_max_mensaje_estado}}, TOPE = {{num:max_candidatos_pagina}};
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis() + r"""
   const viva = e => !!e.closest('[role=status],[role=alert],[role=log],[role=alertdialog],[aria-live]:not([aria-live=off])');
   const regiones = document.querySelectorAll('[role=status],[role=alert],[role=log],[aria-live]:not([aria-live=off])').length;
   const out = [], vistos = [];

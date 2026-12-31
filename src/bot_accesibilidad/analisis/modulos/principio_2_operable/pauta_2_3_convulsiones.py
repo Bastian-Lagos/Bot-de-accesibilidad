@@ -5,7 +5,7 @@ Medir los destellos de verdad exige muestrear fotogramas de la página, algo len
 segundo y medios que podrían contener destellos (video con reproducción automática, GIF, canvas).
 """
 from bot_accesibilidad.analisis.modulos import criterio
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, nuevo_hallazgo
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis, nuevo_hallazgo, veredicto
 
 MAX_ELEMENTOS = 15
 AREA_UMBRAL = 341 * 256  # px²: ≈ 25 % de un campo visual de 10° a 1024×768 (el umbral de «destello general» de WCAG)
@@ -13,7 +13,7 @@ PROPIEDADES = ("opacity", "background-color", "backgroundColor", "color", "visib
 
 JS_DESTELLOS = r"""(props) => {
 """ + JS_RUTA_UNICA + r"""
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis(minimo=1) + r"""
   const out = {rapidas: [], medios: []};
   const visto = new Set();
   for (const a of document.getAnimations()) {
@@ -55,4 +55,4 @@ def tres_destellos(page, ctx=None):
                                      como_corregir="Verifique que el contenido no destelle más de 3 veces por segundo (por ejemplo, con la herramienta PEAT)."))
     if not hs:
         return "no_aplicable", []  # sin animaciones ni medios animados no puede haber destellos
-    return ("infraccion" if any(h.tipo == "violacion" for h in hs) else "sin_infraccion"), hs
+    return veredicto(hs)

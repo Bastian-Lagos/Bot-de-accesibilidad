@@ -40,6 +40,21 @@ JS_ESTILO = r"""
 """
 
 
+def js_vis(minimo=0, ge=False, opacidad=None):
+    """Función JS `vis(e)`: el elemento se ve (mide más de `minimo` px por lado, o al menos `minimo` si ge=True, no está oculto y,
+    opcionalmente, cumple una condición de opacidad). Una sola definición para todos los módulos."""
+    op = ">=" if ge else ">"
+    extra = f" && {opacidad}" if opacidad else ""
+    return (f"const vis = e => {{ const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width {op} {minimo} && "
+            f"r.height {op} {minimo} && cs.visibility !== 'hidden' && cs.display !== 'none'{extra}; }};")
+
+
+def veredicto(hallazgos, sujeto=None):
+    """Resultado de un criterio a partir de sus hallazgos: infracción si alguno es violación. `sujeto` agrega el indicador de revisión."""
+    r = "infraccion" if any(h.tipo == "violacion" for h in hallazgos) else "sin_infraccion"
+    return (r, hallazgos) if sujeto is None else (r, hallazgos, sujeto)
+
+
 def nuevo_hallazgo(tr, tipo, descripcion, selector, fragmento="", detalle=None, como_corregir=None, ubicacion=None):
     """Hallazgo de un módulo propio (tipo: 'violacion' o 'incompleto', este último para revisión manual)."""
     from bot_accesibilidad.analisis.privacidad import limpiar_html

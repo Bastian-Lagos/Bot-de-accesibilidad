@@ -54,6 +54,18 @@ class EscuchaTecla:
         self._parar.set()
 
 
+class EscuchaNula:
+    """Sin escucha de teclado: se usa cuando varios sitios se evalúan a la vez (no se sabría a qué página se refiere la tecla)."""
+
+    def iniciar(self):
+        return False
+
+    pulsada = False
+
+    def detener(self):
+        pass
+
+
 class Vigilante:
     def __init__(self, t_aviso=config.TIEMPO_AVISO_PAGINA, t_max=config.TIEMPO_MAX_PAGINA, reloj=time.monotonic,
                  fabrica_escucha=EscuchaTecla, avisar=log.warning):

@@ -1,5 +1,5 @@
 """Definición del esquema SQLite y sus migraciones."""
-VERSION_ESQUEMA = 5
+VERSION_ESQUEMA = 6
 # Un esquema ya distribuido NUNCA se modifica: se sube de versión y se agrega aquí su migración.
 # versión de origen -> columnas (tabla, columna, tipo) que se agregan para pasar a la siguiente. Las tablas nuevas las crea ESQUEMA.
 MIGRACIONES = {
@@ -7,6 +7,7 @@ MIGRACIONES = {
     2: [("hallazgo", "ubicacion", "TEXT")],
     3: [("hallazgo", "detalle", "TEXT")],
     4: [],  # la versión 5 solo agrega tablas (revision_sitio y revision_veredicto), que crea ESQUEMA
+    5: [],  # la versión 6 solo agrega tablas (funcionamiento_*), que crea ESQUEMA
 }
 
 ESQUEMA = """
@@ -30,7 +31,20 @@ CREATE TABLE IF NOT EXISTS resultado_criterio(id INTEGER PRIMARY KEY, pagina_id 
 CREATE TABLE IF NOT EXISTS hallazgo(id INTEGER PRIMARY KEY, resultado_criterio_id INTEGER NOT NULL REFERENCES resultado_criterio(id),
   tipo TEXT NOT NULL CHECK(tipo IN('violacion','incompleto')), regla TEXT NOT NULL, descripcion TEXT NOT NULL,
   impacto TEXT, selector TEXT NOT NULL, fragmento_html TEXT, captura TEXT, ayuda_url TEXT, como_corregir TEXT, ubicacion TEXT, detalle TEXT);
--- Métricas de funcionamiento del bot: solo se escriben si el usuario las autoriza (ver entorno.preferencias)
+-- Métricas de funcionamiento del bot: solo se escriben si el usuario las autoriza (ver entorno.preferencias).
+-- Desde la versión 6 se usan las tablas funcionamiento_*; metrica_ejecucion y metrica_sitio quedaron en desuso (no se borran: el esquema distribuido no se modifica).
+CREATE TABLE IF NOT EXISTS funcionamiento_ejecucion(id INTEGER PRIMARY KEY, ejecucion_id INTEGER NOT NULL REFERENCES ejecucion(id),
+  duracion_s REAL, trabajadores INTEGER, sitios INTEGER, paginas_completadas INTEGER, paginas_omitidas INTEGER, paginas_error INTEGER,
+  reintentos INTEGER, pagina_mediana_s REAL, pagina_p95_s REAL, pagina_max_s REAL, paginas_por_minuto REAL,
+  espera_cortesia_s REAL, espera_limite_tasa_s REAL, tiempo_navegacion_s REAL, tiempo_estabilidad_s REAL, tiempo_axe_s REAL,
+  tiempo_modulos_s REAL, tiempo_capturas_s REAL, incidencias TEXT, estado_general TEXT, alertas TEXT,
+  sistema_operativo TEXT, version_python TEXT, version_bot TEXT, version_axe TEXT);
+CREATE TABLE IF NOT EXISTS funcionamiento_pagina(id INTEGER PRIMARY KEY, ejecucion_id INTEGER NOT NULL REFERENCES ejecucion(id),
+  sitio TEXT, url TEXT, estado TEXT, motivo TEXT, codigo_http INTEGER, intentos INTEGER, total_ms INTEGER, espera_ms INTEGER,
+  navegacion_ms INTEGER, estabilidad_ms INTEGER, axe_ms INTEGER, modulos_ms INTEGER, capturas_ms INTEGER, elementos_dom INTEGER,
+  enlaces INTEGER, axe_ok INTEGER, modulos_fallidos INTEGER, modulos_omitidos INTEGER, cortada INTEGER, nativos_restaurados INTEGER);
+CREATE TABLE IF NOT EXISTS funcionamiento_modulo(id INTEGER PRIMARY KEY, ejecucion_id INTEGER NOT NULL REFERENCES ejecucion(id),
+  tr_id TEXT NOT NULL, ejecuciones INTEGER, total_ms INTEGER, max_ms INTEGER, fallos INTEGER);
 CREATE TABLE IF NOT EXISTS metrica_ejecucion(id INTEGER PRIMARY KEY, ejecucion_id INTEGER NOT NULL REFERENCES ejecucion(id),
   duracion_s REAL, sitios INTEGER, sitios_evaluados INTEGER, sitios_parciales INTEGER, sitios_no_evaluables INTEGER,
   paginas_completadas INTEGER, paginas_omitidas INTEGER, paginas_error INTEGER, reintentos INTEGER, errores_analisis INTEGER,

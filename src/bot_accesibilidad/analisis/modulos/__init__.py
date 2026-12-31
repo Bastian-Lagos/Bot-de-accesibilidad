@@ -7,6 +7,7 @@ carpeta por principio WCAG. Agregar un módulo no exige tocar el núcleo: basta 
 import importlib
 import logging
 import pkgutil
+import time
 
 log = logging.getLogger(__name__)
 REGISTRO = {}  # tr_id -> (fase, función)
@@ -40,12 +41,16 @@ def ejecutar(page, fase, ctx=None):
         if ctx is not None and ctx.debe_saltar():  # tiempo excedido o el usuario pidió saltar: los criterios pendientes quedan no evaluables
             errores.append(f"módulo {tr} omitido en {page.url}: se saltó el análisis pendiente de la página")
             continue
+        t0, bien = time.perf_counter(), True
         try:
             resultados[tr] = funcion(page, ctx)
         except Exception as e:  # el criterio queda no evaluable y la ejecución continúa
+            bien = False
             msg = f"módulo {tr} falló en {page.url}: {str(e).splitlines()[0][:200]}"
             log.warning("  " + msg)
             errores.append(msg)
+        if ctx is not None:
+            ctx.modulos[tr] = (int((time.perf_counter() - t0) * 1000), bien)
     return resultados, errores
 
 

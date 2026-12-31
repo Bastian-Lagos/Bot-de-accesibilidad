@@ -4,7 +4,8 @@ from pathlib import Path
 from reportlab.lib.units import cm
 from reportlab.platypus import Image, PageBreak, Spacer
 
-from bot_accesibilidad.reportes.componentes import (ALCANCE, AVISO_SUBJETIVO, Marcador, Plantilla, celda_multilinea,
+from bot_accesibilidad import config
+from bot_accesibilidad.reportes.componentes import (COLOR_ESTADO, ALCANCE, fecha_legible, grafico_barras, AVISO_SUBJETIVO, Marcador, Plantilla, celda_multilinea,
                                                       alcance, estrellas_imagen, explicacion, p, referencias, tabla, titulo_criterio)
 
 GRUPOS_EXCLUSION = [
@@ -14,6 +15,26 @@ GRUPOS_EXCLUSION = [
     ("sin_cobertura", "Sin evaluación automática disponible en esta versión del bot (requieren módulo propio o revisión manual)"),
     ("no_evaluable", "No evaluables (la evaluación falló en las páginas analizadas)"),
 ]
+
+
+def titulo_corto(m, largo=30):
+    """Nombre del criterio sin el número de WCAG ni el nivel («1.4.3 Contraste (mínimo) (AA)» -> «Contraste (mínimo)»), con «...» si pasa de `largo`."""
+    nombre = m["referencia_wcag"].split(None, 1)[-1]
+    nombre = nombre[:nombre.rfind(" (")] if nombre.endswith(("(A)", "(AA)", "(AAA)")) and " (" in nombre else nombre
+    return nombre if len(nombre) <= largo else nombre[:largo - 3].rstrip() + "..."
+
+
+def criterios_repetidos(sitios, matriz, n=6):
+    """[(«TR-12 Contraste (mínimo)», elementos afectados, páginas con infracción)] de los criterios con más elementos afectados sumando
+    los sitios dados. El orden y la barra son por elementos; las páginas se informan aparte, junto a la barra."""
+    por_id, total, paginas = {m["id"]: m for m in matriz}, {}, {}
+    for S in sitios:
+        for t, i in (S.info or {}).items():
+            if i["fallos"]:
+                total[t] = total.get(t, 0) + i["fallos"]
+                paginas[t] = paginas.get(t, 0) + i["paginas_infr"]
+    orden = sorted(total, key=lambda t: (-total[t], t))[:n]
+    return [(f"{t} {titulo_corto(por_id[t])}", total[t], paginas[t]) for t in orden]
 
 
 def _lista_ids(ids, por_id):
@@ -108,10 +129,20 @@ def elementos_sitio(S, matriz, version, fecha, anidado=False):
     el = [Marcador(f"{S.sid}_portada", "Portada", nivel), p(f"Reporte de accesibilidad: {S.nombre}", "Title"),
           p(f"Dirección inicial: {S.url}"),
           tabla([["Puntaje de accesibilidad", f"{S.puntaje:.1f} / 100"], ["Esfuerzo de corrección", f"{S.esfuerzo:.1f} / 100"],
-                 ["Calificación", estrellas_imagen(S.estrellas)], ["Fecha de ejecución / versión del bot", f"{fecha} / {version}"],
+                 ["Calificación", estrellas_imagen(S.estrellas)], ["Fecha de ejecución / versión del bot", f"{fecha_legible(fecha)} / {version}"],
                  ["Fallo más repetido", S.mas_repetido], ["Fallo más grave", S.mas_grave],
-                 ["Modo / overlay detectado", f"{S.modo} / {S.overlay or 'no'}"]], [6 * cm, 10.5 * cm], cabecera=False),
-          Spacer(1, 8), p(ALCANCE, "Italic"),
+                 ["Modo / overlay detectado", f"{S.modo} / {S.overlay or 'no'}"]], [6 * cm, 10.5 * cm], cabecera=False,
+                colores={(1, 0): COLOR_ESTADO.get(S.estado, "#FFFFFF")}),
+          Spacer(1, 8)]
+    grafico = grafico_barras(criterios_repetidos([S], matriz), "Criterios con más elementos afectados en este sitio")
+    if grafico is not None:
+        el += [grafico, Spacer(1, 6)]
+    if S.cobertura is not None:
+        baja = S.cobertura < config.COBERTURA_MIN
+        el += [p(f"Cobertura del análisis: {S.cobertura:.0f} % del peso de los criterios se pudo evaluar." + (
+                 " La cobertura es baja: parte de las páginas no se pudo analizar por completo, por lo que el puntaje es solo referencial "
+                 "(ver «Cierre» y «Criterios excluidos del puntaje»)." if baja else ""), "Heading5" if baja else "Pequena"), Spacer(1, 4)]
+    el += [p(ALCANCE, "Italic"),
           p("Los criterios con infracciones se detallan en «Criterios fallidos», y los que cumplen solo en lo evaluado o tienen elementos "
             "por revisar, en «Criterios sujetos a revisión».", "Pequena")]
     el += _bloque_criterios(S, por_id)

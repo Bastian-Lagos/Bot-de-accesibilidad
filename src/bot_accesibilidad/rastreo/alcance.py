@@ -37,6 +37,20 @@ def patron_url(u):
     return "/" + "/".join(segs) + ("?" + consulta if consulta else "")
 
 
+def accion_destructiva(u):
+    """True si abrir la dirección con GET podría ejecutar una acción (cerrar sesión, eliminar, dar de baja): el bot no la visita."""
+    from bot_accesibilidad import config
+    p = urlparse(u)
+    consulta = p.query.lower()
+    if any(c in consulta for c in config.CONSULTAS_ACCION):
+        return True
+    for seg in (x.lower() for x in p.path.split("/") if x):
+        base = seg.rsplit(".", 1)[0] if "." in seg else seg
+        if base in config.SEGMENTOS_ACCION or base.startswith(tuple(s + sep for s in config.SEGMENTOS_ACCION for sep in ("-", "_"))):
+            return True
+    return False
+
+
 def url_valida(u):
     p = urlparse(u)
     return p.scheme in ("http", "https") and bool(p.hostname)

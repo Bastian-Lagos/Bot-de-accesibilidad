@@ -7,14 +7,14 @@ base de datos.
 Estructura: {"vias": {...}, "bloques": [...], "ayuda": [...], "funciones": {...}}.
 """
 from bot_accesibilidad.analisis.listas import de as listas_de
-from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA
+from bot_accesibilidad.analisis.modulos.utilidades import JS_RUTA_UNICA, js_vis
 
 # Detección de menús de navegación, con o sin marcado: los marcados (nav, role=navigation) y los bloques casi solo de enlaces que están en la
 # cabecera, el pie o el tercio superior de la página. Define `menus()`; lo usan esta huella y TR-7. Requiere JS_RUTA_UNICA.
 JS_MENUS = r"""
   const TOPE = {{num:max_enlaces_huella}}, MINNAV = {{num:min_enlaces_navegacion}}, DENS = {{num:densidad_min_enlaces_menu_pct}}, ZONA = {{num:zona_superior_menu_pct}};
   const MIGAS = {{lista:via_migas}};
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  """ + js_vis() + r"""
   const norm = t => (t || '').trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const region = e => e.closest('header,[role=banner]') ? 'cabecera' : e.closest('footer,[role=contentinfo]') ? 'pie'
     : e.closest('aside,[role=complementary]') ? 'lateral' : e.closest('main,[role=main]') ? 'principal' : 'otra';
